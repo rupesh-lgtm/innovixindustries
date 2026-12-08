@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Quote, Star, ChevronLeft, ChevronRight, Building2, CheckCircle2 } from 'lucide-react';
 
 interface TestimonialItem {
@@ -18,7 +18,7 @@ const testimonialsData: TestimonialItem[] = [
     name: 'Rajesh Kulkarni',
     role: 'VP Procurement',
     company: 'Precision Die-Cast Foundries Pvt. Ltd.',
-    materialSupplied: 'Aluminium Alloy Ingot & Tense Scrap',
+    materialSupplied: 'Aluminium Alloy Ingot & Cast Tense Scrap',
     rating: 5,
     quote:
       'Innovix Industries has stabilized our secondary aluminium melt chemistry for over three years. Every lot of ADC-12 Alloy Ingot and Cast Tense arrives with spectro verification and minimal dross loss.',
@@ -57,14 +57,34 @@ const testimonialsData: TestimonialItem[] = [
 
 export const Testimonials: React.FC = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const timer = setInterval(() => {
+      setDirection(1);
+      setActiveIndex((prev) => (prev + 1) % testimonialsData.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [isPaused]);
 
   const handlePrev = () => {
+    setDirection(-1);
     setActiveIndex((prev) => (prev - 1 + testimonialsData.length) % testimonialsData.length);
   };
 
   const handleNext = () => {
+    setDirection(1);
     setActiveIndex((prev) => (prev + 1) % testimonialsData.length);
   };
+
+  const handleSelectDot = (idx: number) => {
+    setDirection(idx > activeIndex ? 1 : -1);
+    setActiveIndex(idx);
+  };
+
+  const currentItem = testimonialsData[activeIndex];
 
   return (
     <section
@@ -78,104 +98,142 @@ export const Testimonials: React.FC = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.5 }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14"
+          className="text-center max-w-2xl mx-auto mb-10 sm:mb-12"
         >
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--theme-primary)]/10 text-[var(--theme-primary)] text-xs font-bold uppercase tracking-wider mb-3 border border-[var(--theme-primary)]/20">
-              <Quote className="w-3.5 h-3.5" />
-              <span>Industrial Partner Feedback</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-[#072d4b] dark:text-white tracking-tight">
-              Trusted by Foundries, Mills & Manufacturers
-            </h2>
-            <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm mt-2.5 max-w-xl">
-              Long-term B2B supply partnerships backed by assay accuracy, certified weighbridge dispatch, and reliable metal recovery.
-            </p>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--theme-primary)]/10 text-[var(--theme-primary)] text-xs font-bold uppercase tracking-wider mb-3 border border-[var(--theme-primary)]/20">
+            <Quote className="w-3.5 h-3.5" />
+            <span>Industrial Partner Feedback</span>
           </div>
-
-          {/* Desktop Carousel Controls */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous testimonial"
-              className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-gray-700 dark:text-gray-200 hover:bg-[var(--theme-primary)] hover:text-white hover:border-transparent flex items-center justify-center shadow-sm transition-all cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next testimonial"
-              className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-gray-700 dark:text-gray-200 hover:bg-[var(--theme-primary)] hover:text-white hover:border-transparent flex items-center justify-center shadow-sm transition-all cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#072d4b] dark:text-white tracking-tight">
+            Trusted by Foundries, Mills & Manufacturers
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm mt-2.5">
+            Long-term B2B supply partnerships backed by assay accuracy, certified weighbridge dispatch, and reliable metal recovery.
+          </p>
         </motion.div>
 
-        {/* Responsive 2x2 / 4-card Showcase with Highlighted Active Card */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7 perspective-1000">
-          {testimonialsData.map((item, idx) => {
-            const isHighlighted = idx === activeIndex;
-            return (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-30px' }}
-                transition={{ duration: 0.45, delay: idx * 0.06 }}
-                whileHover={{ y: -5, scale: 1.01 }}
-                onClick={() => setActiveIndex(idx)}
-                className={`relative rounded-3xl p-6 sm:p-8 transition-all duration-300 cursor-pointer flex flex-col justify-between card-3d border ${
-                  isHighlighted
-                    ? 'bg-white dark:bg-[#091724] border-[var(--theme-primary)] shadow-xl dark:shadow-2xl'
-                    : 'bg-white/85 dark:bg-[#091724]/80 border-slate-200/80 dark:border-slate-800 shadow-md hover:shadow-lg'
-                }`}
-              >
-                <div>
-                  {/* Top Row: Stars & Material Tag */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: item.rating }).map((_, sIdx) => (
-                        <Star
-                          key={sIdx}
-                          className="w-4 h-4 text-amber-400 fill-amber-400"
-                        />
-                      ))}
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-900/40 px-2.5 py-0.5 rounded-full">
-                      <CheckCircle2 className="w-3 h-3" />
-                      {item.materialSupplied}
-                    </span>
-                  </div>
+        {/* Carousel Viewport */}
+        <div
+          className="relative max-w-4xl mx-auto"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+        >
+          {/* Side Prev/Next Arrows */}
+          <button
+            type="button"
+            onClick={handlePrev}
+            aria-label="Previous testimonial"
+            className="hidden sm:flex absolute -left-5 lg:-left-14 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#072d4b] dark:text-gray-200 hover:bg-[var(--theme-primary)] hover:text-white hover:border-transparent items-center justify-center shadow-lg transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
 
-                  {/* Quote Text */}
-                  <div className="relative">
-                    <Quote className="w-8 h-8 text-[var(--theme-primary)]/15 absolute -top-1 -left-1 pointer-events-none" />
-                    <p className="text-gray-700 dark:text-gray-300 text-sm sm:text-[15px] leading-relaxed relative z-10 pl-3">
-                      "{item.quote}"
-                    </p>
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label="Next testimonial"
+            className="hidden sm:flex absolute -right-5 lg:-right-14 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[#072d4b] dark:text-gray-200 hover:bg-[var(--theme-primary)] hover:text-white hover:border-transparent items-center justify-center shadow-lg transition-all cursor-pointer"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+
+          {/* Animated Slide Card */}
+          <div className="overflow-hidden rounded-3xl">
+            <AnimatePresence mode="wait" custom={direction}>
+              <motion.div
+                key={currentItem.id}
+                custom={direction}
+                initial={{ opacity: 0, x: direction * 55 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: direction * -55 }}
+                transition={{ duration: 0.35, ease: 'easeInOut' }}
+                className="relative rounded-3xl p-7 sm:p-10 md:p-12 bg-white dark:bg-[#091724] border border-slate-200/90 dark:border-slate-800 shadow-xl dark:shadow-2xl"
+              >
+                {/* Top Accent Line */}
+                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[var(--theme-primary)] to-transparent opacity-80" />
+
+                {/* Stars + Material Supplied Tag */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: currentItem.rating }).map((_, sIdx) => (
+                      <Star
+                        key={sIdx}
+                        className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 fill-amber-400"
+                      />
+                    ))}
                   </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-900/40 px-3 py-1 rounded-full">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {currentItem.materialSupplied}
+                  </span>
                 </div>
 
-                {/* Author Footer */}
-                <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                {/* Quote Body */}
+                <div className="relative my-2">
+                  <Quote className="w-10 h-10 text-[var(--theme-primary)]/15 absolute -top-2 -left-1 pointer-events-none" />
+                  <p className="text-gray-700 dark:text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed font-medium relative z-10 pl-4 sm:pl-6">
+                    "{currentItem.quote}"
+                  </p>
+                </div>
+
+                {/* Author Row */}
+                <div className="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h4 className="text-sm sm:text-base font-extrabold text-[#072d4b] dark:text-white">
-                      {item.name}
+                    <h4 className="text-base sm:text-lg font-extrabold text-[#072d4b] dark:text-white">
+                      {currentItem.name}
                     </h4>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-0.5">
-                      <Building2 className="w-3.5 h-3.5 text-[var(--theme-primary)] shrink-0" />
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-0.5">
+                      <Building2 className="w-4 h-4 text-[var(--theme-primary)] shrink-0" />
                       <span>
-                        {item.role} · {item.company}
+                        {currentItem.role} · {currentItem.company}
                       </span>
                     </p>
                   </div>
+
+                  <span className="text-xs font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase">
+                    0{activeIndex + 1} / 0{testimonialsData.length}
+                  </span>
                 </div>
               </motion.div>
-            );
-          })}
+            </AnimatePresence>
+          </div>
+
+          {/* Mobile Controls + Dot Indicators */}
+          <div className="mt-6 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Previous slide"
+              className="sm:hidden w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-gray-700 dark:text-gray-200 flex items-center justify-center shadow-sm cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-2">
+              {testimonialsData.map((t, idx) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => handleSelectDot(idx)}
+                  aria-label={`View testimonial ${idx + 1}`}
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                    idx === activeIndex
+                      ? 'w-8 bg-[var(--theme-primary)]'
+                      : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next slide"
+              className="sm:hidden w-9 h-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-gray-700 dark:text-gray-200 flex items-center justify-center shadow-sm cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -36,7 +36,7 @@ export const productGrades: ProductGradeItem[] = [
     isriCode: 'ISRI: Berry / Candy',
     purity: '99.9% Cu Purity',
     image: '/Copper-wire.png',
-    galleryImages: ['/Copper-wire.png', '/copper-scrap-slider.png'],
+    galleryImages: ['/Copper-wire.png'],
     badge: 'Bright Bare Wire',
     headline: 'Millberry & Bright Uncoated Electrical Copper Wire Scrap',
     shortDesc:
@@ -66,8 +66,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Copper Scrap',
     isriCode: 'ASTM B115 / Cathode Grade',
     purity: '99.95% Refined Cu',
-    image: '/copper-scrap-slider.png',
-    galleryImages: ['/copper-scrap-slider.png', '/mix-copper-scrap.jpg'],
+    image: '/products/refined-copper-ingot-real.jpg',
+    galleryImages: ['/products/refined-copper-ingot-real.jpg'],
     badge: 'Fire-Refined & Cast Ingot',
     headline: 'Precision Cast Refined Copper Ingots for Direct Alloying & Melting',
     shortDesc:
@@ -98,7 +98,7 @@ export const productGrades: ProductGradeItem[] = [
     isriCode: 'ISRI: Clove / Birch',
     purity: '97% - 98.5% Cu',
     image: '/High-Quality-Copper-Armature-Scrap.jpg',
-    galleryImages: ['/High-Quality-Copper-Armature-Scrap.jpg', '/mix-copper-scrap.jpg'],
+    galleryImages: ['/High-Quality-Copper-Armature-Scrap.jpg'],
     badge: 'Motor Winding Coils',
     headline: 'High-Recovery Copper Armature & Transformer Winding Scrap',
     shortDesc:
@@ -128,8 +128,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Copper Scrap',
     isriCode: 'ISRI: Cliff / Birch Mix',
     purity: '98% - 99% Cu',
-    image: '/mix-copper-scrap.jpg',
-    galleryImages: ['/mix-copper-scrap.jpg', '/Copper-wire.png'],
+    image: '/copper-scrap-slider.png',
+    galleryImages: ['/copper-scrap-slider.png'],
     badge: 'Clean Tally Grade',
     headline: 'Industrial Copper Tally Scrap for High-Efficiency Smelting',
     shortDesc:
@@ -160,7 +160,7 @@ export const productGrades: ProductGradeItem[] = [
     isriCode: 'ISRI: Birch / Candy Pipe',
     purity: '99.0%+ Cu Tubing',
     image: '/recycle-slider.png',
-    galleryImages: ['/recycle-slider.png', '/copper-scrap-slider.png'],
+    galleryImages: ['/recycle-slider.png'],
     badge: 'HVAC & Plumbing Tubes',
     headline: 'Clean Refrigeration & AC Copper Pipe Scrap',
     shortDesc:
@@ -194,8 +194,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Aluminium',
     isriCode: 'ADC-12 / LM24 / LM6',
     purity: 'Certified Alloy Assay',
-    image: '/High-Quality-Aluminium-Ingot-Scrap.png',
-    galleryImages: ['/High-Quality-Aluminium-Ingot-Scrap.png', '/Industrial-aluminium-ADC-12-Scrap.jpg'],
+    image: '/products/aluminium-ingot-real.jpg',
+    galleryImages: ['/products/aluminium-ingot-real.jpg'],
     badge: 'Die-Casting Ingots',
     headline: 'Secondary Aluminium Alloy Ingots (ADC-12, LM24 & Custom Grades)',
     shortDesc:
@@ -225,8 +225,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Aluminium',
     isriCode: 'ISRI: Tata / Toto / Taint',
     purity: '99% Al 6063 Alloy',
-    image: '/Industrial-aluminium-ADC-12-Scrap.jpg',
-    galleryImages: ['/Industrial-aluminium-ADC-12-Scrap.jpg', '/aluminium-scrap-slider.png'],
+    image: '/products/aluminium-6063-real.jpg',
+    galleryImages: ['/products/aluminium-6063-real.jpg'],
     badge: 'Architectural 6063 Profile',
     headline: 'Clean Aluminium 6063 Extrusion Profiles & Window Frame Scrap',
     shortDesc:
@@ -256,8 +256,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Aluminium',
     isriCode: 'ISRI: Tense / Trump',
     purity: '96% - 98% Recoverable Al',
-    image: '/High-Quality-Aluminium-Purja-Scrap.png',
-    galleryImages: ['/High-Quality-Aluminium-Purja-Scrap.png', '/High-Quality-Aluminium-Ingot-Scrap.png'],
+    image: '/aluminium-scrap-slider.png',
+    galleryImages: ['/aluminium-scrap-slider.png'],
     badge: 'Clean Auto Castings',
     headline: 'ISRI Tense Clean Cast Aluminium Scrap for Alloy Foundries',
     shortDesc:
@@ -288,7 +288,7 @@ export const productGrades: ProductGradeItem[] = [
     isriCode: 'ISRI: Talon / Tann',
     purity: '99.5% - 99.7% EC Grade Al',
     image: '/High-Quality-Copper-Tally-Wire.jpg',
-    galleryImages: ['/High-Quality-Copper-Tally-Wire.jpg', '/coppertelly.jpeg'],
+    galleryImages: ['/High-Quality-Copper-Tally-Wire.jpg'],
     badge: 'EC Conductor Wire',
     headline: 'High-Conductivity Aluminium Wire & Stripped Cable Scrap',
     shortDesc:
@@ -319,7 +319,7 @@ export const productGrades: ProductGradeItem[] = [
     isriCode: 'ISRI: Telic / Teich',
     purity: 'De-oiled & De-ironed',
     image: '/High-Quality-Industrial-Copper-Hard-Scrap.jpg',
-    galleryImages: ['/High-Quality-Industrial-Copper-Hard-Scrap.jpg', '/aluminium-scrap-slider.png'],
+    galleryImages: ['/High-Quality-Industrial-Copper-Hard-Scrap.jpg'],
     badge: 'CNC Machine Shavings',
     headline: 'Centrifuged Clean Aluminium Turning & Boring Briquettes / Chips',
     shortDesc:
@@ -349,8 +349,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Aluminium',
     isriCode: 'ISRI: Tense / Purja Grade',
     purity: '96%+ Clean Foundry Mix',
-    image: '/High-Quality-Aluminium-Purja-Scrap.png',
-    galleryImages: ['/High-Quality-Aluminium-Purja-Scrap.png', '/aluminium-scrap-slider.png'],
+    image: '/Industrial-aluminium-ADC-12-Scrap.jpg',
+    galleryImages: ['/Industrial-aluminium-ADC-12-Scrap.jpg'],
     badge: 'Heavy Cast & Engine Purja',
     headline: 'Clean Graded Aluminium Purja Scrap for Die-Casting & Melting',
     shortDesc:
@@ -384,8 +384,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Ferrous Scrap',
     isriCode: 'ISRI: 200 / 201 (HMS 1)',
     purity: 'High Density >= 6mm Plate',
-    image: '/ferrous-scrap-slider.png',
-    galleryImages: ['/ferrous-scrap-slider.png', '/High-Quality-Copper-Mature-Scrap.jpg'],
+    image: '/products/hms1-heavy-metals-real.jpg',
+    galleryImages: ['/products/hms1-heavy-metals-real.jpg'],
     badge: 'Heavy Melting Steel #1',
     headline: 'ISRI 200/201 HMS 1 Heavy Metals for Electric Arc & Induction Furnaces',
     shortDesc:
@@ -415,8 +415,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Ferrous Scrap',
     isriCode: 'ISRI: 208 / Busheling',
     purity: 'Low Carbon Clean Sheet',
-    image: '/aluminium-scrap-slider.png',
-    galleryImages: ['/aluminium-scrap-slider.png', '/ferrous-scrap-slider.png'],
+    image: '/products/crc-endcutting-real.jpg',
+    galleryImages: ['/products/crc-endcutting-real.jpg'],
     badge: 'Prime CRCA Punchings',
     headline: 'Prime Low-Carbon CRC Bundles, Stamping & End-Cutting Scrap',
     shortDesc:
@@ -446,8 +446,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Ferrous Scrap',
     isriCode: 'ISRI: 252 - 256 (Foundry Cast)',
     purity: 'High Carbon Pig Substitute',
-    image: '/foundries-smelters.jpg',
-    galleryImages: ['/foundries-smelters.jpg', '/ferrous-scrap-slider.png'],
+    image: '/ferrous-scrap-slider.png',
+    galleryImages: ['/ferrous-scrap-slider.png'],
     badge: 'Machinery & Auto Cast Iron',
     headline: 'Broken Machinery, Motor Block & Heavy Cast Iron Foundry Scrap',
     shortDesc:

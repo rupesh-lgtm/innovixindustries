@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { motion } from "framer-motion";
 import {
   ShieldCheck,
@@ -52,7 +52,7 @@ const categoryEntries: Record<string, ProductPageData> = {
     isCategory: true,
     isriCode: "HMS 1, CRC / End-Cutting & Cast Iron",
     badge: "3 Heavy Melting & Foundry Grades",
-    heroImage: "/ferrous-scrap-slider.png",
+    heroImage: "/products/hms1-heavy-metals-real.jpg",
     heroSubtitle: "HMS 1, CRC / End-Cutting & Cast Iron",
     purity: "ISRI 200-256 Furnace Ready",
     headline:
@@ -83,7 +83,7 @@ const categoryEntries: Record<string, ProductPageData> = {
       "Grey Iron & SG Ductile Iron Cupola Foundries",
       "TMT Rebar, Bright Bar & Pipe Steel Rolling",
     ],
-    galleryImages: ["/ferrous-scrap-slider.png", "/foundries-smelters.jpg"],
+    galleryImages: ["/products/hms1-heavy-metals-real.jpg"],
   },
   "non-ferrous-scrap": {
     slug: "non-ferrous-scrap",
@@ -91,7 +91,7 @@ const categoryEntries: Record<string, ProductPageData> = {
     isCategory: true,
     isriCode: "Copper Scrap & Aluminium Divisions",
     badge: "11 Certified Scrap & Ingot Grades",
-    heroImage: "/copper-scrap-slider.png",
+    heroImage: "/Copper-wire.png",
     heroSubtitle: "Copper Scrap & Aluminium Supply",
     purity: "98% - 99.95% Assay Verified",
     headline:
@@ -123,7 +123,7 @@ const categoryEntries: Record<string, ProductPageData> = {
       "Architectural 6063 Aluminium Extrusion Billets",
       "HVAC Seamless Copper Tubing & Brass Alloy Smelting",
     ],
-    galleryImages: ["/copper-scrap-slider.png", "/aluminium-scrap-slider.png"],
+    galleryImages: ["/Copper-wire.png"],
   },
 };
 
@@ -275,16 +275,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const product =
     productCatalogRecord[slug] || productCatalogRecord["ferrous-scrap"];
 
-  const images =
-    product.galleryImages.length > 0
-      ? product.galleryImages
-      : [product.heroImage];
-  const [selectedImageIdx, setSelectedImageIdx] = useState(0);
-
-  useEffect(() => {
-    setSelectedImageIdx(0);
-  }, [slug]);
-
   const scrollToContact = () => {
     triggerProductInquiryPrefill({
       productSlug: product.slug,
@@ -352,17 +342,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       {!product.isCategory ? (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            {/* Left Column: Bright Interactive Product Photo & Thumbnails */}
+            {/* Left Column: Single Exact Product Image (No Second Image / Thumbnails) */}
             <motion.div
               key={`gallery-${product.slug}`}
               initial={{ opacity: 0, x: -24 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.45 }}
-              className="lg:col-span-6 space-y-4"
+              className="lg:col-span-6"
             >
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 aspect-[4/3] group">
                 <img
-                  src={images[selectedImageIdx] || product.heroImage}
+                  src={product.heroImage}
                   alt={product.name}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
@@ -373,29 +363,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   {product.purity}
                 </div>
               </div>
-
-              {images.length > 1 && (
-                <div className="flex items-center gap-3">
-                  {images.map((imgSrc, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setSelectedImageIdx(idx)}
-                      className={`relative w-24 h-18 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
-                        selectedImageIdx === idx
-                          ? "border-[var(--theme-primary)] shadow-md scale-[1.03]"
-                          : "border-slate-200 dark:border-slate-800 opacity-75 hover:opacity-100"
-                      }`}
-                    >
-                      <img
-                        src={imgSrc}
-                        alt={`${product.name} view ${idx + 1}`}
-                        className="w-full h-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
             </motion.div>
 
             {/* Right Column: Complete Product Title, Description, Highlights & Contact Action */}
