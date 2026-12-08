@@ -8,6 +8,9 @@ import VideoSlider from '../components/VideoSlider';
 import Weoffer from '../components/Weoffer';
 import WhyChoose from '../components/WhyChoose';
 import Instruction from '../components/Instruction';
+import Sustainability from '../components/Sustainability';
+import Testimonials from '../components/Testimonials';
+
 interface HomePageProps {
   onNavigate?: (section: string) => void;
 }
@@ -23,9 +26,6 @@ export const Home: React.FC<HomePageProps> = ({ onNavigate }) => {
         className="w-full"
       />
 
-      {/* Hero Section */}
-      {/* <HeroBanner /> */}
-
       {/* Stats Strip */}
       <StatsBanner />
 
@@ -33,17 +33,25 @@ export const Home: React.FC<HomePageProps> = ({ onNavigate }) => {
       <About onNavigate={onNavigate} />
 
       {/* Weoffer */}
-      <Weoffer />
+      <Weoffer onNavigate={onNavigate} />
 
       {/* Products Section */}
-      <Products />
+      <Products onNavigate={onNavigate} />
+
       {/* Industries we serve */}
       <Instruction />
+
+      {/* Sustainability Section */}
+      <Sustainability />
+
       {/* Why Choose */}
       <WhyChoose />
+
+      {/* Testimonials Section */}
+      <Testimonials />
+
       {/* Floating Services Carousel */}
       <FloatingActions />
-
 
       {/* Partner With Us Section */}
       <PartnerWithUs />

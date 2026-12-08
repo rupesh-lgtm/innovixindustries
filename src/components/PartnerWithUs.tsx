@@ -1,27 +1,178 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, MapPin, Mail, Phone, Clock, ShieldCheck, Send } from 'lucide-react';
+import {
+  CheckCircle2,
+  MapPin,
+  Mail,
+  Phone,
+  Clock,
+  ShieldCheck,
+  Send,
+  Building2,
+  FileCheck2,
+  AlertCircle,
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
+import {
+  productGrades,
+  ferrousGrades,
+  nonFerrousCopperGrades,
+  nonFerrousAluminiumGrades,
+} from '../data/productsData';
 
-export const PartnerWithUs: React.FC = () => {
+export interface PartnerWithUsProps {
+  defaultProduct?: string;
+}
+
+export interface InquiryPrefillPayload {
+  productSlug: string;
+  productName?: string;
+  isriCode?: string;
+}
+
+export const triggerProductInquiryPrefill = (payload: InquiryPrefillPayload) => {
+  window.dispatchEvent(
+    new CustomEvent<InquiryPrefillPayload>('innovix-prefill-inquiry', {
+      detail: payload,
+    })
+  );
+  setTimeout(() => {
+    const el = document.getElementById('partner');
+    el?.scrollIntoView({ behavior: 'smooth' });
+  }, 60);
+};
+
+const INQUIRY_TYPES = [
+  'Buy Material (Procurement)',
+  'Sell Scrap / Factory Lot',
+  'Long-Term Supply Contract',
+  'Corporate Partnership',
+];
+
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+
+const buildAutoMessage = (name?: string, isri?: string) => {
+  if (!name) return '';
+  return `We are interested in ${name}${isri ? ` (${isri})` : ''}. Please share current pricing per MT, available stock quantity, assay report details, and dispatch timeline.`;
+};
+
+export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '' }) => {
   const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [highlightPrefill, setHighlightPrefill] = useState(false);
+  const isCustomMessageRef = useRef(false);
+
+  const initialGrade = productGrades.find((g) => g.slug === defaultProduct);
+
   const [formData, setFormData] = useState({
+    inquiryType: 'Buy Material (Procurement)',
     name: '',
-    country: '',
-    companyName: '',
     designation: '',
+    companyName: '',
+    gstin: '',
+    country: 'India',
+    cityPort: '',
     phone: '',
     email: '',
-    product: '',
-    message: '',
+    product: defaultProduct,
+    quantity: '',
+    message: initialGrade ? buildAutoMessage(initialGrade.name, initialGrade.isriCode) : '',
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  useEffect(() => {
+    if (defaultProduct) {
+      const matched = productGrades.find((g) => g.slug === defaultProduct);
+      setFormData((prev) => ({
+        ...prev,
+        product: defaultProduct,
+        message:
+          !isCustomMessageRef.current && matched
+            ? buildAutoMessage(matched.name, matched.isriCode)
+            : prev.message,
+      }));
+    }
+  }, [defaultProduct]);
+
+  // Listen for Enquire Now clicks from product catalog cards & sliders
+  useEffect(() => {
+    const handlePrefill = (event: Event) => {
+      const customEvent = event as CustomEvent<InquiryPrefillPayload>;
+      const { productSlug, productName, isriCode } = customEvent.detail || {};
+      if (!productSlug) return;
+
+      const matched = productGrades.find((g) => g.slug === productSlug);
+      const resolvedName = productName || matched?.name || productSlug;
+      const resolvedIsri = isriCode || matched?.isriCode;
+
+      setFormData((prev) => ({
+        ...prev,
+        inquiryType: 'Buy Material (Procurement)',
+        product: productSlug,
+        quantity: prev.quantity || '25 MT / 1 Container',
+        message: isCustomMessageRef.current
+          ? prev.message
+          : buildAutoMessage(resolvedName, resolvedIsri),
+      }));
+
+      setHighlightPrefill(true);
+      setTimeout(() => setHighlightPrefill(false), 1800);
+    };
+
+    window.addEventListener('innovix-prefill-inquiry', handlePrefill);
+    return () => window.removeEventListener('innovix-prefill-inquiry', handlePrefill);
+  }, []);
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormError(null);
+
+    if (name === 'message') {
+      isCustomMessageRef.current = value.trim().length > 0;
+    }
+
+    if (name === 'gstin') {
+      setFormData((prev) => ({ ...prev, gstin: value.toUpperCase().replace(/\s+/g, '') }));
+      return;
+    }
+
+    if (name === 'product') {
+      const matched = productGrades.find((g) => g.slug === value);
+      setFormData((prev) => ({
+        ...prev,
+        product: value,
+        message:
+          !isCustomMessageRef.current && matched
+            ? buildAutoMessage(matched.name, matched.isriCode)
+            : prev.message,
+      }));
+      return;
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
+
+  const isIndia = formData.country.trim().toLowerCase() === 'india';
+  const cleanGstin = formData.gstin.trim().toUpperCase();
+  const isValidGstinFormat = GSTIN_REGEX.test(cleanGstin);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+
+    if (isIndia && cleanGstin && !isValidGstinFormat) {
+      setFormError(
+        'Please enter a valid 15-character Indian GSTIN (e.g. 09AABCI1234F1Z5) for company verification.'
+      );
+      return;
+    }
+
+    if (!isIndia && cleanGstin.length < 4) {
+      setFormError('Please enter your valid Company Tax / VAT Registration Number.');
+      return;
+    }
+
     setSubmitted(true);
     confetti({
       particleCount: 80,
@@ -30,27 +181,40 @@ export const PartnerWithUs: React.FC = () => {
       colors: ['#0284c7', '#072d4b', '#10b981', '#f59e0b'],
     });
 
-    const subject = encodeURIComponent(`Commercial Scrap & Partnership Inquiry: ${formData.name} (${formData.companyName || 'Industrial Client'})`);
+    const selectedGradeLabel =
+      productGrades.find((g) => g.slug === formData.product)?.name ||
+      formData.product ||
+      'General Catalog';
+
+    const subject = encodeURIComponent(
+      `[${formData.inquiryType}] ${formData.companyName} (${cleanGstin}) — ${selectedGradeLabel}`
+    );
     const emailBody = [
-      `NEW PARTNERSHIP / SCRAP INQUIRY`,
-      `===============================`,
-      `Full Name    : ${formData.name}`,
-      `Company Name : ${formData.companyName || 'Not specified'}`,
-      `Designation  : ${formData.designation || 'Not specified'}`,
-      `Country      : ${formData.country || 'Not specified'}`,
-      `Phone Number : ${formData.phone}`,
-      `Email Address: ${formData.email}`,
-      `Product Interest: ${formData.product || 'General Catalog'}`,
+      `NEW VERIFIED COMMERCIAL INQUIRY`,
+      `======================================`,
+      `Inquiry Type       : ${formData.inquiryType}`,
+      `Company Name       : ${formData.companyName}`,
+      `GSTIN / Tax ID     : ${cleanGstin}`,
+      `Full Name          : ${formData.name}`,
+      `Designation / Role : ${formData.designation || 'Not specified'}`,
+      `Country            : ${formData.country}`,
+      `City / Port        : ${formData.cityPort || 'Not specified'}`,
+      `Phone / WhatsApp   : ${formData.phone}`,
+      `Business Email     : ${formData.email}`,
+      `Product / Grade    : ${selectedGradeLabel}`,
+      `Estimated Quantity : ${formData.quantity || 'Not specified'}`,
       ``,
-      `Message & Requirements:`,
+      `Message & Technical Specifications:`,
       `${formData.message || 'No additional message'}`,
       ``,
-      `===============================`,
+      `======================================`,
       `Submitted via Innovix Industries Official Portal`,
       `Timestamp: ${new Date().toLocaleString()}`,
     ].join('\n');
 
-    const mailtoUrl = `mailto:megha.chopra@innovixtechnology.com?subject=${subject}&body=${encodeURIComponent(emailBody)}`;
+    const mailtoUrl = `mailto:megha.chopra@innovixtechnology.com?subject=${subject}&body=${encodeURIComponent(
+      emailBody
+    )}`;
 
     const link = document.createElement('a');
     link.href = mailtoUrl;
@@ -60,13 +224,15 @@ export const PartnerWithUs: React.FC = () => {
     link.click();
     document.body.removeChild(link);
 
-    setTimeout(() => setSubmitted(false), 5000);
+    setTimeout(() => setSubmitted(false), 5500);
   };
 
   return (
-    <section id="partner" className="w-full bg-[#f8fafc] dark:bg-[#050e17] py-16 sm:py-20 md:py-24 overflow-hidden transition-colors duration-300">
+    <section
+      id="partner"
+      className="w-full scroll-mt-20 bg-[#f8fafc] dark:bg-[#050e17] py-16 sm:py-20 md:py-24 overflow-hidden transition-colors duration-300"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         {/* Section Heading */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
@@ -81,10 +247,9 @@ export const PartnerWithUs: React.FC = () => {
           <div className="w-14 h-1 bg-emerald-600 dark:bg-emerald-500 mt-2 rounded-full" />
         </motion.div>
 
-        {/* 2-Column Layout: Left Contact Information (NO IMAGE), Right 3D Form Card */}
+        {/* 2-Column Layout: Left Contact Credentials, Right Verified B2B Inquiry Form */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch perspective-1000">
-          
-          {/* Left: Contact Credentials (NO IMAGE - 3D Card Depth) */}
+          {/* Left: Contact Credentials */}
           <motion.div
             initial={{ opacity: 0, x: -40 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -110,7 +275,9 @@ export const PartnerWithUs: React.FC = () => {
                       <MapPin className="w-5 h-5 stroke-[2]" />
                     </div>
                     <div>
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Corporate Office</h4>
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                        Corporate Office
+                      </h4>
                       <p className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 leading-snug mt-0.5">
                         C-35, 1st Floor, Sector-6, Noida, Uttar Pradesh, India 201301
                       </p>
@@ -122,8 +289,13 @@ export const PartnerWithUs: React.FC = () => {
                       <Mail className="w-5 h-5 stroke-[2]" />
                     </div>
                     <div>
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Email Inquiries</h4>
-                      <a href="mailto:info@innovixipl.com" className="text-xs sm:text-sm font-semibold text-[#072d4b] dark:text-blue-300 hover:underline block mt-0.5">
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                        Email Inquiries
+                      </h4>
+                      <a
+                        href="mailto:info@innovixipl.com"
+                        className="text-xs sm:text-sm font-semibold text-[#072d4b] dark:text-blue-300 hover:underline block mt-0.5"
+                      >
                         info@innovixipl.com
                       </a>
                     </div>
@@ -134,8 +306,13 @@ export const PartnerWithUs: React.FC = () => {
                       <Phone className="w-5 h-5 stroke-[2]" />
                     </div>
                     <div>
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Direct Desk</h4>
-                      <a href="tel:01204977413" className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-[#b65862] dark:hover:text-rose-400 block mt-0.5">
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                        Direct Desk
+                      </h4>
+                      <a
+                        href="tel:01204977413"
+                        className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-[#b65862] dark:hover:text-rose-400 block mt-0.5"
+                      >
                         01204977413
                       </a>
                     </div>
@@ -146,7 +323,9 @@ export const PartnerWithUs: React.FC = () => {
                       <Clock className="w-5 h-5 stroke-[2]" />
                     </div>
                     <div>
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Trading Hours</h4>
+                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+                        Trading Hours
+                      </h4>
                       <p className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 mt-0.5">
                         Monday – Saturday: 9:00 AM – 7:00 PM IST
                       </p>
@@ -157,12 +336,12 @@ export const PartnerWithUs: React.FC = () => {
 
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/40">
                 <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>Direct Sourcing & Verified Secondary Metal Trading</span>
+                <span>Verified B2B Procurement · GSTIN & Assay Backed Trade</span>
               </div>
             </div>
           </motion.div>
 
-          {/* Right: 3D Partner Form Card (Slides from Right) */}
+          {/* Right: Verified B2B Partner Form Card */}
           <motion.div
             initial={{ opacity: 0, x: 40 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -170,11 +349,24 @@ export const PartnerWithUs: React.FC = () => {
             transition={{ duration: 0.5, delay: 0.1, ease: 'easeOut' }}
             className="lg:col-span-7"
           >
-            <div className="bg-white dark:bg-[#091724] rounded-3xl p-6 sm:p-8 md:p-10 shadow-xl dark:shadow-2xl border border-gray-100 dark:border-slate-800 card-3d">
-              
-              <p className="text-xs sm:text-sm font-medium text-[#b65862] dark:text-rose-400 mb-6">
-                Partner with Innovix Industries to create sustainable solutions.
-              </p>
+            <div
+              className={`bg-white dark:bg-[#091724] rounded-3xl p-6 sm:p-8 md:p-10 shadow-xl dark:shadow-2xl border transition-all duration-500 ${
+                highlightPrefill
+                  ? 'border-[var(--theme-primary)] ring-4 ring-[var(--theme-primary)]/20'
+                  : 'border-gray-100 dark:border-slate-800'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <p className="text-xs sm:text-sm font-bold text-[#072d4b] dark:text-white flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[var(--theme-primary)]" />
+                  <span>Verified Company Commercial Inquiry</span>
+                </p>
+                {formData.product && (
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-[var(--theme-primary)] border border-sky-200 dark:border-sky-800/50">
+                    Selected: {productGrades.find((g) => g.slug === formData.product)?.name || formData.product}
+                  </span>
+                )}
+              </div>
 
               {submitted && (
                 <motion.div
@@ -183,25 +375,112 @@ export const PartnerWithUs: React.FC = () => {
                   className="mb-5 p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-2.5 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-medium"
                 >
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  Your partnership request has been submitted successfully!
+                  Your verified company inquiry has been prepared for dispatch to our trade desk!
+                </motion.div>
+              )}
+
+              {formError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-5 p-3.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-xl flex items-center gap-2.5 text-amber-800 dark:text-amber-200 text-xs sm:text-sm font-medium"
+                >
+                  <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>{formError}</span>
                 </motion.div>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
-                {/* Name */}
+                {/* Inquiry Type Selector Pills */}
                 <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
+                    Nature of Inquiry *
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {INQUIRY_TYPES.map((type) => {
+                      const active = formData.inquiryType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => setFormData((prev) => ({ ...prev, inquiryType: type }))}
+                          className={`px-2.5 py-2 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer text-center ${
+                            active
+                              ? 'bg-[#072d4b] text-white border-transparent shadow-sm'
+                              : 'bg-slate-50 dark:bg-slate-900/70 text-gray-600 dark:text-gray-300 border-slate-200 dark:border-slate-700 hover:border-[var(--theme-primary)]'
+                          }`}
+                        >
+                          {type.split('(')[0].trim()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Row 1: Full Name & Designation */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <input
                     type="text"
                     required
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    placeholder="Full Name"
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all"
+                    placeholder="Full Name *"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
+                  />
+                  <input
+                    type="text"
+                    name="designation"
+                    value={formData.designation}
+                    onChange={handleChange}
+                    placeholder="Designation / Role (e.g. Purchase Manager)"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
                   />
                 </div>
 
-                {/* Row 2: Country & Company name */}
+                {/* Row 2: Company Name & GSTIN / Tax Registration No. */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <input
+                    type="text"
+                    required
+                    name="companyName"
+                    value={formData.companyName}
+                    onChange={handleChange}
+                    placeholder="Registered Company Name *"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
+                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      name="gstin"
+                      maxLength={20}
+                      value={formData.gstin}
+                      onChange={handleChange}
+                      placeholder={
+                        isIndia
+                          ? 'GSTIN No. * (e.g. 09AABCI1234F1Z5)'
+                          : 'Company Tax / VAT Reg. No. *'
+                      }
+                      className="w-full px-4 py-2.5 sm:py-3 pr-9 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm uppercase tracking-wide transition-all"
+                    />
+                    {cleanGstin.length > 0 && (
+                      <FileCheck2
+                        className={`w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 ${
+                          isIndia
+                            ? isValidGstinFormat
+                              ? 'text-emerald-500'
+                              : 'text-amber-500'
+                            : cleanGstin.length >= 4
+                            ? 'text-emerald-500'
+                            : 'text-amber-500'
+                        }`}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* Row 3: Country & City / Delivery Port */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <input
                     type="text"
@@ -209,42 +488,20 @@ export const PartnerWithUs: React.FC = () => {
                     name="country"
                     value={formData.country}
                     onChange={handleChange}
-                    placeholder="Country"
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all"
+                    placeholder="Country *"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
                   />
                   <input
                     type="text"
-                    required
-                    name="companyName"
-                    value={formData.companyName}
+                    name="cityPort"
+                    value={formData.cityPort}
                     onChange={handleChange}
-                    placeholder="Company name"
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all"
+                    placeholder="Plant City / Delivery Port (e.g. Noida / Mundra)"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
                   />
                 </div>
 
-                {/* Row 3: Designation & Phone */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <input
-                    type="text"
-                    name="designation"
-                    value={formData.designation}
-                    onChange={handleChange}
-                    placeholder="Designation / Role"
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all"
-                  />
-                  <input
-                    type="tel"
-                    required
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="Phone"
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all"
-                  />
-                </div>
-
-                {/* Row 4: Email & Product */}
+                {/* Row 4: Business Email & Phone / WhatsApp */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <input
                     type="email"
@@ -252,33 +509,73 @@ export const PartnerWithUs: React.FC = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="Email"
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all"
+                    placeholder="Business Email *"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
                   />
+                  <input
+                    type="tel"
+                    required
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="Phone / WhatsApp Number *"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
+                  />
+                </div>
+
+                {/* Row 5: Product Grade & Estimated Quantity */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <select
                     name="product"
                     value={formData.product}
                     onChange={handleChange}
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
                   >
-                    <option value="">Select Product</option>
-                    <option value="ferrous-scrap">Ferrous Scrap</option>
-                    <option value="non-ferrous-scrap">Non-Ferrous Scrap</option>
-                    <option value="copper-scrap">Copper Scrap</option>
-                    <option value="aluminium-scrap">Aluminium Scrap</option>
-                    <option value="brass-scrap">Brass Scrap</option>
+                    <option value="">Select Product / Material Grade</option>
+                    <optgroup label="Ferrous Scrap">
+                      <option value="ferrous-scrap">Ferrous Scrap (General)</option>
+                      {ferrousGrades.map((g) => (
+                        <option key={g.slug} value={g.slug}>
+                          {g.name} ({g.isriCode})
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Non-Ferrous Scrap — Copper Scrap">
+                      <option value="non-ferrous-scrap">Non-Ferrous Scrap (General)</option>
+                      {nonFerrousCopperGrades.map((g) => (
+                        <option key={g.slug} value={g.slug}>
+                          {g.name} ({g.isriCode})
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Non-Ferrous Scrap — Aluminium">
+                      {nonFerrousAluminiumGrades.map((g) => (
+                        <option key={g.slug} value={g.slug}>
+                          {g.name} ({g.isriCode})
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
+
+                  <input
+                    type="text"
+                    name="quantity"
+                    value={formData.quantity}
+                    onChange={handleChange}
+                    placeholder="Est. Quantity (e.g. 25 MT / 1x20ft Container)"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
+                  />
                 </div>
 
-                {/* Row 5: Message */}
+                {/* Row 6: Message */}
                 <div>
                   <textarea
                     rows={4}
                     name="message"
                     value={formData.message}
                     onChange={handleChange}
-                    placeholder="Message"
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#b65862] dark:focus:border-rose-400 focus:outline-none focus:ring-1 focus:ring-[#b65862] text-xs sm:text-sm transition-all resize-y"
+                    placeholder="Mention required chemical assay, ISRI grade notes, packaging preference, or delivery schedule..."
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all resize-y"
                   ></textarea>
                 </div>
 
@@ -287,18 +584,15 @@ export const PartnerWithUs: React.FC = () => {
                   whileHover={{ scale: 1.015, y: -2 }}
                   whileTap={{ scale: 0.985, y: 1 }}
                   type="submit"
-                  className="w-full py-3.5 bg-black dark:bg-[#b65862] hover:bg-neutral-800 dark:hover:bg-[#a24851] text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xl transition-all cursor-pointer tracking-wide flex items-center justify-center gap-2 btn-3d"
+                  className="w-full py-3.5 bg-[#072d4b] dark:bg-[var(--theme-primary)] hover:bg-[var(--theme-primary)] dark:hover:bg-[var(--theme-primary-hover)] text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xl transition-all cursor-pointer tracking-wide flex items-center justify-center gap-2 btn-3d"
                 >
-                  <span>Submit Request</span>
+                  <span>Submit Verified Inquiry</span>
                   <Send className="w-4 h-4" />
                 </motion.button>
               </form>
-
             </div>
           </motion.div>
-
         </div>
-
       </div>
     </section>
   );

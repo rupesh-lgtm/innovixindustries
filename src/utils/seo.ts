@@ -30,9 +30,9 @@ export const pageSEOMap: Record<string, SEOConfig> = {
     canonical: 'https://innovixindustries.com/about',
   },
   products: {
-    title: 'Product Catalog | Ferrous, Copper, Aluminium & Brass Scrap - Innovix Industries',
+    title: 'Product Catalog | Ferrous & Non-Ferrous Scrap - Innovix Industries',
     description:
-      'Explore our full catalog of industrial metal scrap: HMS 1 & 2, Millberry wire, aluminium casting purja, ADC-12, Honey brass, and circular manufacturing materials.',
+      'Explore our Ferrous Scrap (HMS 1, CRC/End-Cutting & Cast Iron) and Non-Ferrous Scrap (Copper Wire, Refined Copper Ingot, Copper Armature, Tally, AC Pipe & Aluminium Ingot, 6063, Tense, Purja) divisions.',
     canonical: 'https://innovixindustries.com/products',
   },
   team: {

@@ -129,7 +129,7 @@ export const App: React.FC = () => {
         setTimeout(() => {
           const el = document.getElementById(cleanSection);
           if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }, 100);
+        }, 180);
       } else {
         const el = document.getElementById(cleanSection);
         if (el) el.scrollIntoView({ behavior: 'smooth' });
@@ -154,7 +154,7 @@ export const App: React.FC = () => {
         <main className="flex-1">
           {currentPage === 'home' && <Home onNavigate={handleNavigate} />}
           {currentPage === 'about' && <About />}
-          {currentPage === 'products' && <Products />}
+          {currentPage === 'products' && <Products onNavigate={handleNavigate} />}
           {currentPage === 'product-detail' && (
             <ProductDetail slug={selectedProductSlug} onNavigate={handleNavigate} />
           )}

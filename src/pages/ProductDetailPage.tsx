@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   ShieldCheck,
@@ -9,14 +9,30 @@ import {
   Sparkles,
   Layers,
   Cpu,
+  PhoneCall,
+  MessageSquarePlus,
 } from "lucide-react";
 import { StatsBanner } from "../components/StatsBanner";
 import { FloatingActions } from "../components/FloatingActions";
-import { PartnerWithUs } from "../components/PartnerWithUs";
+import {
+  PartnerWithUs,
+  triggerProductInquiryPrefill,
+} from "../components/PartnerWithUs";
+import {
+  productGrades,
+  ferrousGrades,
+  nonFerrousCopperGrades,
+  nonFerrousAluminiumGrades,
+  type ProductGradeItem,
+} from "../data/productsData";
 
 export interface ProductPageData {
   slug: string;
   name: string;
+  isCategory?: boolean;
+  parentCategorySlug?: "ferrous-scrap" | "non-ferrous-scrap";
+  parentCategoryName?: string;
+  subCategoryName?: string;
   isriCode: string;
   badge: string;
   heroImage: string;
@@ -29,288 +45,228 @@ export interface ProductPageData {
   galleryImages: string[];
 }
 
-export const productCatalogRecord: Record<string, ProductPageData> = {
+const categoryEntries: Record<string, ProductPageData> = {
   "ferrous-scrap": {
     slug: "ferrous-scrap",
     name: "Ferrous Scrap",
-    isriCode: "ISRI: 200 - 206 (HMS 1 & 2)",
-    badge: "Heavy Melting Steel & Cast Iron",
+    isCategory: true,
+    isriCode: "HMS 1, CRC / End-Cutting & Cast Iron",
+    badge: "3 Heavy Melting & Foundry Grades",
     heroImage: "/ferrous-scrap-slider.png",
-    heroSubtitle: "High Yield Furnace Feedstock",
-    purity: "High Carbon Steel / Cast Iron",
+    heroSubtitle: "HMS 1, CRC / End-Cutting & Cast Iron",
+    purity: "ISRI 200-256 Furnace Ready",
     headline:
-      "High-Density Heavy Melting Steel Scrap for Induction & Arc Furnaces",
+      "Ferrous Scrap Division — HMS 1 Heavy Metals, CRC / End-Cutting & Cast Iron",
     fullDescription:
-      "Our Ferrous Scrap inventories consist of clean Heavy Melting Steel (HMS 1 & 2) in standard 80:20 mix, along with machine cast iron, railway track cutoffs, and structural beams. Sourced from dismantled industrial frames, rail networks, and heavy machinery plants, our materials undergo meticulous radiation testing and magnetic density separation to ensure minimal residual dirt, hollow components, and unwanted alloys.",
+      "Our Ferrous Scrap portfolio supplies heavy industrial charge materials including HMS 1 Heavy Metals (6mm+ steel plate & structural beams), prime low-carbon CRC / End-Cutting Scrap stampings, and broken machinery Cast Iron Scrap. Sheared to furnace-ready charging sizes and strictly screened for radiation safety and zero sealed vessels.",
     specifications: [
       {
-        label: "Standard Ratio",
-        value: "HMS 1 (6mm+) / HMS 2 (3mm+) in 80:20 Mix",
+        label: "Material Grades",
+        value: "HMS 1 Heavy Metals, CRC / End-Cutting Scrap, Cast Iron Scrap",
       },
       {
-        label: "Length Specifications",
-        value: "Cut to lengths under 1.5m (Furnace size)",
+        label: "ISRI Classifications",
+        value: "ISRI 200/201 (HMS 1), 208 (Busheling/CRC), 252-256 (Cast Iron)",
       },
-      { label: "Density", value: "Minimum 0.8 - 1.2 Tonnes/m³" },
       {
-        label: "Radioactive Testing",
-        value: "Carefully sorted and screened industrial feedstock",
+        label: "Bulk Density",
+        value: "0.90 - 1.25 Metric Tonnes / m³ Furnace Ready",
+      },
+      {
+        label: "Safety & Sorting",
+        value: "100% Radiation Screened & Non-Metallic Stripped",
       },
     ],
     applications: [
-      "Induction Furnace Direct Smelting",
-      "Electric Arc Furnace (EAF) Steel Billets Manufacturing",
-      "Reinforcement Bar (Rebar) & Structural Steel Production",
-      "Foundry Cast Iron Parts & Ingot Casting",
+      "Induction Furnace Direct Melting & Billet Casting",
+      "Electric Arc Furnace (EAF) Structural Steel Mills",
+      "Grey Iron & SG Ductile Iron Cupola Foundries",
+      "TMT Rebar, Bright Bar & Pipe Steel Rolling",
     ],
-    galleryImages: ["/ferrous-scrap-slider.png", "/recycle-slider.png"],
+    galleryImages: ["/ferrous-scrap-slider.png", "/foundries-smelters.jpg"],
   },
   "non-ferrous-scrap": {
     slug: "non-ferrous-scrap",
-    name: "Non Ferrous Scrap",
-    isriCode: "ISRI Standard Non-Ferrous",
-    badge: "High Value Secondary Metals",
-    heroImage: "/non-ferrous-scrap-slider.png",
-    heroSubtitle: "Refined Eco-Friendly Alloys",
-    purity: "98% - 99.9% Assay Purity",
-    headline:
-      "Specialized Non-Ferrous Secondary Metals for Advanced Metallurgical Industries",
-    fullDescription:
-      "Innovix Industries specializes in non-ferrous scrap collections consisting of high-conductivity copper, zinc, tin, nickel, brass, and bronze alloys. Non-ferrous metals provide near-infinite recyclability without losing their inherent physical and mechanical properties. Our state-of-the-art sorting facility ensures exact grading conforming to strict ISRI definitions.",
-    specifications: [
-      {
-        label: "Chemical Analysis",
-        value: "Batch Optical Emission Spectrometry (OES) verified",
-      },
-      {
-        label: "Packaging",
-        value: "Hydraulic compressed bales / 1-tonne big bags",
-      },
-      { label: "Moisture & Oil", value: "< 0.5% max attachment" },
-      {
-        label: "ISRI Classification",
-        value: "Strictly segregated by grade code",
-      },
-    ],
-    applications: [
-      "Automotive Electrical Wiring & Battery Terminals",
-      "Power Transmission Busbars & Transformer Coils",
-      "Marine Grade Propellers & Architectural Cladding",
-      "Precision Electronics & Heat Sinks",
-    ],
-    galleryImages: [
-      "/non-ferrous-scrap-slider.png",
-      "/copper-scrap-slider.png",
-    ],
-  },
-  "copper-wire": {
-    slug: "copper-wire",
-    name: "Copper Wire",
-    isriCode: "ISRI: Berry / Candy",
-    badge: "99.9% Bright Wire",
+    name: "Non-Ferrous Scrap",
+    isCategory: true,
+    isriCode: "Copper Scrap & Aluminium Divisions",
+    badge: "11 Certified Scrap & Ingot Grades",
     heroImage: "/copper-scrap-slider.png",
-    heroSubtitle: "Millberry High Purity Wire",
-    purity: "99.9% Minimum Cu",
-    headline: "Premium Millberry & Bright Bare Copper Wire Scrap",
-    fullDescription:
-      "We supply clean, uncoated, unalloyed Millberry copper wire scrap. Sourced from high-voltage electric transmission cables, transformer windings, and communication lines, this grade is completely free of tin, enamel, burned insulation, hair wire, and grease. Highly sought after by rotary smelters and copper rod casting continuous plants.",
-    specifications: [
-      {
-        label: "Copper Content (Cu)",
-        value: "99.90% Min (ASTM B115 Grade equivalent)",
-      },
-      { label: "Wire Gauge", value: "16 B&S and thicker heavy bare cables" },
-      { label: "Slag Formation", value: "Ultra-low residue during melting" },
-      { label: "Form", value: "Loose wound coils or compressed bales" },
-    ],
-    applications: [
-      "Continuous Casting Continuous Copper Rod (CCR)",
-      "High-Conductivity Electric Cables & Wires",
-      "Electric Vehicle (EV) Motor Stator & Rotor Windings",
-      "Solar Inverter Copper Components",
-    ],
-    galleryImages: ["/copper-scrap-slider.png", "/recycle-slider.png"],
-  },
-  "aluminium-wire": {
-    slug: "aluminium-wire",
-    name: "Aluminium Wire",
-    isriCode: "ISRI: Talon / Tann",
-    badge: "Electrical Conductor Grade (EC)",
-    heroImage: "/aluminium-scrap-slider.png",
-    heroSubtitle: "Clean EC Grade Wires",
-    purity: "99.5% - 99.7% Al",
-    headline: "Clean EC Grade Aluminium Wire Scrap Free of Steel Reinforcement",
-    fullDescription:
-      "Our aluminium wire scrap consists of clean, unalloyed aluminium transmission cable scrap (EC grade 1350) stripped of steel cores (ACSR stripped), iron connectors, paper insulation, and foreign plastics. Its exceptional thermal and electrical conductivity makes it an ideal feed for high-efficiency aluminium deoxidant granules and remelt ingots.",
-    specifications: [
-      { label: "Aluminium Purity", value: "99.5% to 99.7% Minimum" },
-      {
-        label: "Iron & Silicon",
-        value: "< 0.3% max total combined impurities",
-      },
-      {
-        label: "ISRI Category",
-        value: "Talon (unalloyed) & Tann (insulated stripped)",
-      },
-      {
-        label: "Bale Weights",
-        value: "250kg - 500kg high-density strapped blocks",
-      },
-    ],
-    applications: [
-      "Steel Deoxidation Pellets & Notch Bars",
-      "Aluminium Wire Rod Redrawing for Utility Lines",
-      "High-Purity Aluminium Alloys (Al-Si and Al-Mg series)",
-      "Automotive Radiator & Heat Exchanger Foils",
-    ],
-    galleryImages: [
-      "/aluminium-scrap-slider.png",
-      "/non-ferrous-scrap-slider.png",
-    ],
-  },
-  "aluminium-scrap": {
-    slug: "aluminium-scrap",
-    name: "Aluminium Scrap",
-    isriCode: "ISRI: Tense / Trump / 6063",
-    badge: "Casting & Extrusions",
-    heroImage: "/aluminium-scrap-slider.png",
-    heroSubtitle: "Foundry & Extrusion Scrap",
-    purity: "98% Recovery Yield",
-    headline: "Cast Aluminium Purja, Tense, and 6063 Profile Scraps",
-    fullDescription:
-      "Innovix offers inspected assortments of cast aluminium purja (auto engine blocks, transmission cases, wheel rims) and 6063 architectural extrusion scrap. Our quality team ensures thorough magnetic de-ironing, sorting out zinc dies and plastics to deliver high melt recovery yields for secondary foundries.",
-    specifications: [
-      {
-        label: "ISRI Tense / Trump",
-        value: "Clean auto castings with < 2% iron fasteners",
-      },
-      {
-        label: "6063 Extrusions",
-        value: "Mill finish or anodized without thermal barrier",
-      },
-      { label: "Dross Recovery", value: "High metallurgical recovery > 93%" },
-      {
-        label: "Testing",
-        value: "Batch spectro analysis available with every lot",
-      },
-    ],
-    applications: [
-      "Secondary Aluminium Ingot (ADC12, LM24, LM6) Casting",
-      "Automotive Die-Cast Transmission Cases & Pump Housings",
-      "Architectural Profile Billets",
-      "Industrial Machinery Components",
-    ],
-    galleryImages: ["/aluminium-scrap-slider.png", "/ferrous-scrap-slider.png"],
-  },
-  "copper-scrap": {
-    slug: "copper-scrap",
-    name: "Copper Scrap",
-    isriCode: "ISRI: Birch / Cliff / Dream",
-    badge: "Heavy Copper Scrap",
-    heroImage: "/copper-scrap-slider.png",
-    heroSubtitle: "Heavy Industrial Tubing & Busbars",
-    purity: "98.5% - 99% Cu",
-    headline: "Industrial Copper Tube, Pipe, Sheet & Mixed Scrap Grades",
-    fullDescription:
-      "Comprising clean copper tubing, industrial busbars, copper clippings, and clean unalloyed copper scrap. Free of excessive lead solder, bronze fittings, and iron contamination. Every consignment is inspected and baled for convenient mechanized feeding into smelting furnaces.",
-    specifications: [
-      { label: "Copper Purity (Cu)", value: "98.5% - 99% Cu" },
-      {
-        label: "ISRI Code",
-        value: "Birch (No. 1 Copper) / Cliff (No. 2 Copper)",
-      },
-      {
-        label: "Attachment Limits",
-        value: "Zero hydraulic oil or hazardous paint residues",
-      },
-      { label: "Packaging", value: "Export seaworthy wooden palletized bales" },
-    ],
-    applications: [
-      "Copper Anode & Cathode Refining Plants",
-      "Brass & Bronze Alloy Manufacturing",
-      "Plumbing Tube & Industrial Fitting Re-extrusion",
-      "Copper Granule Production for Chemical Pigments",
-    ],
-    galleryImages: ["/copper-scrap-slider.png", "/recycle-slider.png"],
-  },
-  "recycling-materials": {
-    slug: "recycling-materials",
-    name: "Recycling Materials",
-    isriCode: "Global Circular Economy Specs",
-    badge: "Zero Waste Raw Materials",
-    heroImage: "/recycle-slider.png",
-    heroSubtitle: "Sustainable Circular Supply",
-    purity: "Custom Formulations",
+    heroSubtitle: "Copper Scrap & Aluminium Supply",
+    purity: "98% - 99.95% Assay Verified",
     headline:
-      "Sustainable Recycling Materials Supporting Circular Manufacturing",
+      "Non-Ferrous Scrap Division — Copper Scrap & Aluminium Alloy Grades",
     fullDescription:
-      "At Innovix Industries, recycling materials means turning complex industrial metal waste into ready-to-use raw resources. We handle factory stampings, turnings, granules, and mixed secondary metals, reducing carbon emissions by up to 85% compared to virgin mining extraction.",
+      "Our Non-Ferrous Scrap division encompasses two major specialized portfolios: Copper Scrap (Copper Wire, Refined Copper Ingot, Copper Armature Scrap, Tally, and AC Pipe) and Aluminium (Alloy Ingot, Extrusion Scrap 6063, Cast Scrap Tense, Wire & Cable Scrap, Turning & Borings, and Purja). Every consignment undergoes Optical Emission Spectrometry (OES) verification and magnetic separation to deliver consistent melting recovery.",
     specifications: [
       {
-        label: "Carbon Reduction",
-        value: "Saves up to 85% CO2 vs primary ore smelting",
+        label: "Copper Scrap Range",
+        value: "Copper Wire, Refined Copper (Ingot), Armature, Tally, AC Pipe",
       },
       {
-        label: "Eco Standards",
-        value: "Full traceability & environmental chain of custody",
+        label: "Aluminium Range",
+        value:
+          "Alloy Ingot, Extrusion (6063), Cast (Tense), Wire & Cable, Turning & Borings, Purja",
       },
       {
-        label: "Supply Volume",
-        value: "5,000+ Metric Tonnes per month capacity",
+        label: "Quality Verification",
+        value: "Batch Optical Emission Spectrometry (OES) & Density Inspection",
       },
       {
-        label: "Documentation",
-        value: "Green customs clearance & ISRI paperwork",
+        label: "Packaging & Dispatch",
+        value: "Hydraulic compressed bales, notched ingots & 1 MT pallets",
       },
     ],
     applications: [
-      "Circular Industrial Supply Chains",
-      "Green Building LEED Certified Metallic Products",
-      "Low-Emission Automotive Metal Castings",
-      "Renewable Energy Infrastructure",
+      "Continuous Copper Rod (CCR) & Power Cable Mills",
+      "Automotive Die-Casting & Alloy Ingot Foundries (ADC-12)",
+      "Architectural 6063 Aluminium Extrusion Billets",
+      "HVAC Seamless Copper Tubing & Brass Alloy Smelting",
     ],
-    galleryImages: ["/recycle-slider.png", "/copper-scrap-slider.png"],
+    galleryImages: ["/copper-scrap-slider.png", "/aluminium-scrap-slider.png"],
   },
-  "brass-scrap": {
-    slug: "brass-scrap",
-    name: "Brass Scrap",
-    isriCode: "ISRI: Honey / Ebony / Label",
-    badge: "Yellow & Red Brass Alloys",
-    heroImage: "/brass-scrap-slider.png",
-    heroSubtitle: "Precision Foundry Alloys",
-    purity: "60% Cu / 40% Zn Typical",
-    headline: "Clean Honey Yellow Brass, Water Meter Scrap & Turnings",
-    fullDescription:
-      "Our Brass Scrap includes yellow brass castings, rod turnings, water meters, radiator cores, and sanitary fittings. Screened with magnetic drums to remove iron studs and verified by optical spectrometry, our brass consignments yield dependable alloy ratios with minimal dross loss.",
-    specifications: [
-      {
-        label: "Composition",
-        value: "Approx. 58-63% Copper, Balance Zinc & trace tin/lead",
-      },
-      {
-        label: "ISRI Grades",
-        value: "Honey (Yellow Brass) / Ebony (Red Brass Composition)",
-      },
-      {
-        label: "Contaminants",
-        value: "Free of manganese bronze and aluminum bronze",
-      },
-      { label: "Form", value: "Clean sorted lots or compressed bundles" },
-    ],
-    applications: [
-      "Plumbing Valves, Faucets & Pipe Fittings",
-      "Decorative Architectural Hardware & Locks",
-      "Marine Hardware & Precision Bushings",
-      "Musical Instruments & Heat Exchanger Parts",
-    ],
-    galleryImages: ["/brass-scrap-slider.png", "/copper-scrap-slider.png"],
-  },
+};
+
+const gradeEntries: Record<string, ProductPageData> = Object.fromEntries(
+  productGrades.map((g) => [
+    g.slug,
+    {
+      slug: g.slug,
+      name: g.name,
+      isCategory: false,
+      parentCategorySlug: g.mainCategory,
+      parentCategoryName: g.mainCategoryLabel,
+      subCategoryName: g.subCategoryLabel,
+      isriCode: g.isriCode,
+      badge: g.badge,
+      heroImage: g.image,
+      heroSubtitle: g.subCategoryLabel,
+      purity: g.purity,
+      headline: g.headline,
+      fullDescription: g.fullDescription,
+      specifications: g.specifications,
+      applications: g.applications,
+      galleryImages: g.galleryImages,
+    },
+  ]),
+);
+
+// Legacy aliases so old direct URLs resolve cleanly
+const legacyAliases: Record<string, ProductPageData> = {
+  "copper-scrap": categoryEntries["non-ferrous-scrap"],
+  "aluminium-scrap": gradeEntries["aluminium-purja"],
+  "aluminium-wire": gradeEntries["aluminium-wire-cable"],
+  "brass-scrap": categoryEntries["non-ferrous-scrap"],
+  "recycling-materials": categoryEntries["ferrous-scrap"],
+};
+
+export const productCatalogRecord: Record<string, ProductPageData> = {
+  ...categoryEntries,
+  ...gradeEntries,
+  ...legacyAliases,
 };
 
 export interface ProductDetailPageProps {
   slug: string;
   onNavigate?: (section: string) => void;
 }
+
+const GradeCardsGroup: React.FC<{
+  title: string;
+  subtitle: string;
+  grades: ProductGradeItem[];
+  onNavigate?: (section: string) => void;
+}> = ({ title, subtitle, grades, onNavigate }) => (
+  <div className="mb-14 last:mb-0">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6 pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div>
+        <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--theme-primary)]">
+          {subtitle}
+        </span>
+        <h3 className="text-2xl sm:text-3xl font-extrabold text-[#072d4b] dark:text-white mt-0.5">
+          {title}
+        </h3>
+      </div>
+      <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+        {grades.length} Available Grades
+      </span>
+    </div>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {grades.map((item, idx) => (
+        <motion.div
+          key={item.slug}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-30px" }}
+          transition={{ duration: 0.35, delay: idx * 0.04 }}
+          whileHover={{ y: -6, scale: 1.015 }}
+          onClick={() => onNavigate?.(item.slug)}
+          className="bg-white dark:bg-[#091724] rounded-2xl overflow-hidden shadow-lg border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between group cursor-pointer card-3d"
+        >
+          <div>
+            <div className="h-44 overflow-hidden relative bg-slate-100 dark:bg-slate-800">
+              <img
+                src={item.image}
+                alt={item.name}
+                className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-700 ease-out"
+              />
+              <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full text-white text-[10px] font-semibold">
+                {item.isriCode}
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  triggerProductInquiryPrefill({
+                    productSlug: item.slug,
+                    productName: item.name,
+                    isriCode: item.isriCode,
+                  });
+                }}
+                className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--theme-primary)] hover:bg-[var(--theme-primary-hover)] text-white text-[11px] font-bold shadow cursor-pointer"
+              >
+                <MessageSquarePlus className="w-3 h-3" />
+                <span>Enquire</span>
+              </button>
+            </div>
+            <div className="p-5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900/40 px-2.5 py-0.5 rounded-full">
+                {item.purity}
+              </span>
+              <h4 className="text-lg font-extrabold text-gray-900 dark:text-white group-hover:text-[var(--theme-primary)] transition-colors mt-2.5">
+                {item.name}
+              </h4>
+              <p className="text-xs text-gray-600 dark:text-gray-400 mt-1.5 leading-relaxed line-clamp-2">
+                {item.shortDesc}
+              </p>
+            </div>
+          </div>
+          <div className="px-5 pb-5 pt-1 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#072d4b] dark:text-sky-400 group-hover:text-[var(--theme-primary)] transition-colors">
+              <span>Inspect Specifications</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                triggerProductInquiryPrefill({
+                  productSlug: item.slug,
+                  productName: item.name,
+                  isriCode: item.isriCode,
+                });
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#072d4b] hover:bg-[var(--theme-primary)] text-white text-[11px] font-bold transition-colors cursor-pointer"
+            >
+              Enquire Now
+            </button>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  </div>
+);
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   slug,
@@ -319,25 +275,57 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const product =
     productCatalogRecord[slug] || productCatalogRecord["ferrous-scrap"];
 
+  const images =
+    product.galleryImages.length > 0
+      ? product.galleryImages
+      : [product.heroImage];
+  const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+
+  useEffect(() => {
+    setSelectedImageIdx(0);
+  }, [slug]);
+
+  const scrollToContact = () => {
+    triggerProductInquiryPrefill({
+      productSlug: product.slug,
+      productName: product.name,
+      isriCode: product.isriCode,
+    });
+  };
+
   return (
-    <div className="w-full bg-white dark:bg-[#07131e] text-slate-800 dark:text-slate-100 select-none transition-colors duration-300">
+    <div className="w-full pt-16 sm:pt-20 bg-white dark:bg-[#07131e] text-slate-800 dark:text-slate-100 select-none transition-colors duration-300">
       {/* Breadcrumb Navigation Bar */}
-      <div className="bg-slate-100/90 dark:bg-[#06121c] border-b border-slate-200/80 dark:border-slate-800 py-2.5 px-4 sm:px-6 lg:px-8 text-xs">
+      <div className="bg-slate-100/90 dark:bg-[#06121c] border-b border-slate-200/80 dark:border-slate-800 py-3 px-4 sm:px-6 lg:px-8 text-xs">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <nav className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 overflow-x-auto py-0.5" aria-label="Breadcrumb">
+          <nav
+            className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 overflow-x-auto py-0.5"
+            aria-label="Breadcrumb"
+          >
             <button
-              onClick={() => onNavigate?.('home')}
-              className="hover:text-[#b65862] dark:hover:text-rose-400 transition-colors cursor-pointer whitespace-nowrap"
+              onClick={() => onNavigate?.("home")}
+              className="hover:text-[var(--theme-primary)] transition-colors cursor-pointer whitespace-nowrap"
             >
               Home
             </button>
             <ChevronRight className="w-3.5 h-3.5 text-gray-400 shrink-0" />
             <button
-              onClick={() => onNavigate?.('products')}
-              className="hover:text-[#b65862] dark:hover:text-rose-400 transition-colors cursor-pointer whitespace-nowrap"
+              onClick={() => onNavigate?.("products")}
+              className="hover:text-[var(--theme-primary)] transition-colors cursor-pointer whitespace-nowrap"
             >
-              Products Catalog
+              Products
             </button>
+            {product.parentCategorySlug && product.parentCategoryName && (
+              <>
+                <ChevronRight className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                <button
+                  onClick={() => onNavigate?.(product.parentCategorySlug!)}
+                  className="hover:text-[var(--theme-primary)] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {product.parentCategoryName}
+                </button>
+              </>
+            )}
             <ChevronRight className="w-3.5 h-3.5 text-gray-400 shrink-0" />
             <span className="text-[#072d4b] dark:text-white font-semibold truncate max-w-[200px] sm:max-w-none">
               {product.name}
@@ -345,102 +333,266 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </nav>
 
           <button
-            onClick={() => onNavigate?.('products')}
-            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-[#b65862] dark:text-rose-400 hover:underline cursor-pointer shrink-0"
+            onClick={() =>
+              onNavigate?.(product.parentCategorySlug || "products")
+            }
+            className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--theme-primary)] hover:underline cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>All Products</span>
+            <span>
+              {product.parentCategoryName
+                ? `Back to ${product.parentCategoryName}`
+                : "All Products"}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* 1. Hero Banner */}
-      <section className="relative w-full h-[300px] sm:h-[360px] md:h-[420px] overflow-hidden flex items-center bg-[#072d4b] dark:bg-[#04121d]">
-        <img
-          src={product.heroImage}
-          alt={product.name}
-          className="absolute inset-0 w-full h-full object-cover filter brightness-[0.4] contrast-[1.1]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#031526]/95 via-[#07243e]/80 to-transparent"></div>
+      {/* 1. Primary Product Showcase: Bright Product Image + Detail Above the Fold */}
+      {!product.isCategory ? (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* Left Column: Bright Interactive Product Photo & Thumbnails */}
+            <motion.div
+              key={`gallery-${product.slug}`}
+              initial={{ opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.45 }}
+              className="lg:col-span-6 space-y-4"
+            >
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 aspect-[4/3] group">
+                <img
+                  src={images[selectedImageIdx] || product.heroImage}
+                  alt={product.name}
+                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                />
+                <div className="absolute top-4 left-4 bg-[#072d4b]/90 backdrop-blur-md text-white text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/15 shadow">
+                  {product.isriCode}
+                </div>
+                <div className="absolute top-4 right-4 bg-emerald-600/95 backdrop-blur-md text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow">
+                  {product.purity}
+                </div>
+              </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 md:px-12 text-white">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            className="max-w-2xl"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-sm border border-rose-400/20 shadow-sm">
-              <Sparkles className="w-3.5 h-3.5" /> {product.isriCode}
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
-              {product.name}
-            </h1>
-            <p className="text-gray-200 dark:text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              {product.headline}
-            </p>
-          </motion.div>
-        </div>
-      </section>
+              {images.length > 1 && (
+                <div className="flex items-center gap-3">
+                  {images.map((imgSrc, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedImageIdx(idx)}
+                      className={`relative w-24 h-18 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                        selectedImageIdx === idx
+                          ? "border-[var(--theme-primary)] shadow-md scale-[1.03]"
+                          : "border-slate-200 dark:border-slate-800 opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={`${product.name} view ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+
+            {/* Right Column: Complete Product Title, Description, Highlights & Contact Action */}
+            <motion.div
+              key={`details-${product.slug}`}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.45 }}
+              className="lg:col-span-6 space-y-5"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {product.parentCategoryName && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 text-[var(--theme-primary)] text-xs font-bold uppercase tracking-wider border border-sky-200 dark:border-sky-800/60">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {product.parentCategoryName}
+                    {product.subCategoryName
+                      ? ` · ${product.subCategoryName}`
+                      : ""}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider border border-emerald-200 dark:border-emerald-800/50">
+                  <ShieldCheck className="w-3.5 h-3.5" /> {product.badge}
+                </span>
+              </div>
+
+              <div>
+                <h1 className="text-3xl sm:text-4xl md:text-[42px] font-black text-[#072d4b] dark:text-white tracking-tight leading-tight">
+                  {product.name}
+                </h1>
+                <p className="text-base sm:text-lg font-semibold text-[var(--theme-primary)] mt-2 leading-snug">
+                  {product.headline}
+                </p>
+              </div>
+
+              <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base leading-relaxed">
+                {product.fullDescription}
+              </p>
+
+              {/* Compact Quick Specifications Table */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {product.specifications.map((spec, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#091724] border border-slate-200/80 dark:border-slate-800"
+                  >
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                      {spec.label}
+                    </span>
+                    <span className="text-xs sm:text-sm font-bold text-[#072d4b] dark:text-white mt-0.5 block">
+                      {spec.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Action Buttons: Contact & Quote */}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={scrollToContact}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[var(--theme-primary)] hover:bg-[var(--theme-primary-hover)] text-white text-xs sm:text-sm font-bold shadow-lg transition-all cursor-pointer btn-3d"
+                >
+                  <span>Request Quote </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <a
+                  href="tel:01204977413"
+                  className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[#072d4b] dark:text-white text-xs sm:text-sm font-bold transition-all"
+                >
+                  <PhoneCall className="w-4 h-4 text-[var(--theme-primary)]" />
+                  <span>01204977413</span>
+                </a>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+      ) : (
+        /* Category Overview Hero Banner (for Ferrous Scrap & Non-Ferrous Scrap) */
+        <section className="relative w-full h-[290px] sm:h-[340px] md:h-[390px] overflow-hidden flex items-center bg-[#072d4b] dark:bg-[#04121d]">
+          <img
+            src={product.heroImage}
+            alt={product.name}
+            className="absolute inset-0 w-full h-full object-cover filter brightness-[0.45] contrast-[1.1]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#031526]/95 via-[#07243e]/80 to-transparent"></div>
+
+          <div className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8 md:px-12 text-white">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-2xl"
+            >
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-sm border border-sky-400/20 shadow-sm">
+                <Sparkles className="w-3.5 h-3.5" /> {product.isriCode}
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
+                {product.name}
+              </h1>
+              <p className="text-gray-200 dark:text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl mb-5">
+                {product.headline}
+              </p>
+              <button
+                type="button"
+                onClick={scrollToContact}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--theme-primary)] hover:bg-[var(--theme-primary-hover)] text-white text-xs sm:text-sm font-bold shadow-lg transition-all cursor-pointer"
+              >
+                <span>Request Quote </span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </motion.div>
+          </div>
+        </section>
+      )}
 
       {/* 2. Stats Strip */}
       <StatsBanner />
 
-      {/* 3. Detailed Overview & Specifications Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center mb-16 sm:mb-24">
-          {/* Left: Product Deep Dive (7 Cols) */}
+      {/* 2B. Category Breakdown Section (when viewing Ferrous Scrap or Non-Ferrous Scrap) */}
+      {product.slug === "ferrous-scrap" && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-6">
+          <GradeCardsGroup
+            title="Ferrous Scrap Grades"
+            subtitle="Ferrous Division · Heavy Melting & Cast Iron"
+            grades={ferrousGrades}
+            onNavigate={onNavigate}
+          />
+        </section>
+      )}
+
+      {product.slug === "non-ferrous-scrap" && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-6">
+          <GradeCardsGroup
+            title="Copper Scrap"
+            subtitle="Non-Ferrous Division · Copper Portfolio"
+            grades={nonFerrousCopperGrades}
+            onNavigate={onNavigate}
+          />
+          <GradeCardsGroup
+            title="Aluminium"
+            subtitle="Non-Ferrous Division · Aluminium Portfolio"
+            grades={nonFerrousAluminiumGrades}
+            onNavigate={onNavigate}
+          />
+        </section>
+      )}
+
+      {/* 3. Applications & Detailed Quality Parameters */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          {/* Left: Prime Industrial Applications */}
           <motion.div
-            initial={{ opacity: 0, x: -50 }}
+            initial={{ opacity: 0, x: -40 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.7 }}
-            className="lg:col-span-7 space-y-6"
+            transition={{ duration: 0.6 }}
+            className="lg:col-span-7 space-y-5"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200/50 dark:border-rose-900/40 text-[#b65862] dark:text-rose-400 text-xs font-bold uppercase tracking-wider shadow-sm">
-              <ShieldCheck className="w-4 h-4" /> {product.purity}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-[var(--theme-primary)] text-xs font-bold uppercase tracking-wider shadow-sm">
+              <Cpu className="w-4 h-4" /> Industrial Utilization
             </div>
 
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#072d4b] dark:text-white leading-tight">
-              Grade Overview & Metallurgical Integrity
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#072d4b] dark:text-white leading-tight">
+              Prime Industrial Applications
             </h2>
 
-            <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base leading-relaxed text-justify sm:text-left">
-              {product.fullDescription}
-            </p>
+            {product.isCategory && (
+              <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base leading-relaxed">
+                {product.fullDescription}
+              </p>
+            )}
 
-            {/* Applications List */}
-            <div className="pt-2">
-              <h4 className="text-base font-bold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-[#b65862] dark:text-rose-400" />{" "}
-                Prime Industrial Applications
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {product.applications.map((app, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-2 text-xs sm:text-sm text-gray-700 dark:text-gray-300 bg-slate-50 dark:bg-slate-900/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-sm transition-transform hover:-translate-y-0.5"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                    <span>{app}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              {product.applications.map((app, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-start gap-2.5 text-xs sm:text-sm text-gray-700 dark:text-gray-300 bg-slate-50 dark:bg-slate-900/70 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-800 shadow-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                  <span>{app}</span>
+                </div>
+              ))}
             </div>
           </motion.div>
 
           {/* Right: Technical Spec Sheet Box (5 Cols) */}
           <motion.div
-            initial={{ opacity: 0, x: 50 }}
+            initial={{ opacity: 0, x: 40 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.7 }}
+            transition={{ duration: 0.6 }}
             className="lg:col-span-5"
           >
             <div className="bg-[#072d4b] dark:bg-slate-900/90 text-white rounded-3xl p-7 sm:p-9 shadow-2xl relative overflow-hidden border border-white/10 dark:border-slate-800 shadow-3d-card">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-rose-500/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute top-0 right-0 w-32 h-32 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
 
-              <div className="flex items-center gap-2 text-rose-300 text-xs font-bold uppercase tracking-wider mb-2">
+              <div className="flex items-center gap-2 text-sky-300 text-xs font-bold uppercase tracking-wider mb-2">
                 <Layers className="w-4 h-4" /> Technical Parameters
               </div>
               <h3 className="text-xl sm:text-2xl font-bold mb-6 text-white">
@@ -453,7 +605,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     key={sIdx}
                     className="pb-3 border-b border-white/10 dark:border-slate-800 last:border-0 last:pb-0"
                   >
-                    <span className="text-[11px] uppercase tracking-wider text-gray-400 dark:text-gray-400 block font-medium">
+                    <span className="text-[11px] uppercase tracking-wider text-gray-400 block font-medium">
                       {spec.label}
                     </span>
                     <span className="text-sm sm:text-base font-semibold text-white mt-0.5 block">
@@ -465,54 +617,23 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
               <div className="mt-8 pt-4">
                 <button
-                  onClick={() => {
-                    const el = document.getElementById("partner");
-                    el?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  className="w-full py-3.5 bg-gradient-to-r from-[#b65862] to-[#c76570] hover:from-[#a24851] hover:to-[#b65862] text-white font-semibold rounded-xl text-xs sm:text-sm transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-rose-900/30 hover:shadow-rose-900/50 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                  onClick={scrollToContact}
+                  className="w-full py-3.5 bg-[var(--theme-primary)] hover:bg-[var(--theme-primary-hover)] text-white font-semibold rounded-xl text-xs sm:text-sm transition-all duration-300 flex items-center justify-center gap-2 shadow-lg cursor-pointer"
                 >
-                  <span>Request Specific Grade Quote</span>
+                  <span>Request Quote Below</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
           </motion.div>
         </div>
-
-        {/* Visual Inspection Gallery */}
-        <div className="pt-6">
-          <div className="text-center max-w-xl mx-auto mb-10">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#b65862] dark:text-rose-400">
-              Visual Inspection
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-[#072d4b] dark:text-white mt-1">
-              Material Yard Batch Photos
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
-            {product.galleryImages.map((gImg, gIdx) => (
-              <motion.div
-                key={gIdx}
-                whileHover={{ scale: 1.02 }}
-                className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 dark:border-slate-800 h-64 sm:h-80 md:h-96 group shadow-3d bg-slate-100 dark:bg-slate-900"
-              >
-                <img
-                  src={gImg}
-                  alt={`${product.name} sample batch`}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                />
-              </motion.div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* 4. Continuous Services Slider */}
       <FloatingActions />
 
-      {/* 5. Request Quote Form */}
-      <PartnerWithUs />
+      {/* 5. Contact & Request Quote Form Directly Below Product Details */}
+      <PartnerWithUs defaultProduct={product.slug} />
     </div>
   );
 };

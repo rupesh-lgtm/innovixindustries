@@ -155,47 +155,47 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
               <ul className="space-y-2 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                 <li>
                   <a
-                    href="/products"
+                    href="/products/ferrous-scrap"
                     onClick={(e) => handleLinkClick(e, 'ferrous-scrap')}
                     className="hover:text-[#b65862] dark:hover:text-rose-400 transition-colors flex items-center gap-1 group cursor-pointer"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">Ferrous Scrap</span>
+                    <span className="group-hover:translate-x-1 transition-transform">Ferrous Scrap (HMS 1, CRC & Cast Iron)</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href="/products"
+                    href="/products/non-ferrous-scrap"
                     onClick={(e) => handleLinkClick(e, 'non-ferrous-scrap')}
                     className="hover:text-[#b65862] dark:hover:text-rose-400 transition-colors flex items-center gap-1 group cursor-pointer"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">Non-Ferrous Scrap</span>
+                    <span className="group-hover:translate-x-1 transition-transform">Non-Ferrous Scrap (Copper & Aluminium)</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href="/products/recycling-materials"
-                    onClick={(e) => handleLinkClick(e, 'recycling-materials')}
+                    href="/products/copper-wire"
+                    onClick={(e) => handleLinkClick(e, 'copper-wire')}
                     className="hover:text-[#b65862] dark:hover:text-rose-400 transition-colors flex items-center gap-1 group cursor-pointer"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">Recycling Materials</span>
+                    <span className="group-hover:translate-x-1 transition-transform">Copper Wire & Ingots</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href="/products"
-                    onClick={(e) => handleLinkClick(e, 'aluminium-scrap')}
+                    href="/products/aluminium-alloy-ingot"
+                    onClick={(e) => handleLinkClick(e, 'aluminium-alloy-ingot')}
                     className="hover:text-[#b65862] dark:hover:text-rose-400 transition-colors flex items-center gap-1 group cursor-pointer"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">Aluminium Scrap</span>
+                    <span className="group-hover:translate-x-1 transition-transform">Aluminium Alloy & 6063</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href="/products"
-                    onClick={(e) => handleLinkClick(e, 'copper-scrap')}
+                    href="/products/hms-1-heavy-metals"
+                    onClick={(e) => handleLinkClick(e, 'hms-1-heavy-metals')}
                     className="hover:text-[#b65862] dark:hover:text-rose-400 transition-colors flex items-center gap-1 group cursor-pointer"
                   >
-                    <span className="group-hover:translate-x-1 transition-transform">Copper Scrap</span>
+                    <span className="group-hover:translate-x-1 transition-transform">HMS 1 & Cast Iron Scrap</span>
                   </a>
                 </li>
               </ul>

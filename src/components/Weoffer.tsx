@@ -7,21 +7,23 @@ interface OfferCard {
     title: string;
     description: string;
     image: string;
-    link?: string;
+    slug?: string;
 }
 
 const offersData: OfferCard[] = [
     {
         id: 1,
         title: 'FERROUS SCRAP',
-        description: 'We Supplying dependable ferrous scrap solutions to meet industrial requirements.',
+        description: 'Supplying furnace-ready HMS 1 Heavy Metals, CRC / End-Cutting Scrap, and Cast Iron Scrap for steel & foundry melting.',
         image: '/ferrous-scrap-slider.png',
+        slug: 'ferrous-scrap',
     },
     {
         id: 2,
         title: 'NON - FERROUS SCRAP',
-        description: 'We Supplying Non-ferrous scrap suitable for recycling and manufacturing applications.',
-        image: '/non-ferrous-scrap-slider.png',
+        description: 'Supplying premium Copper Scrap (Wire, Ingot, Armature, Tally, AC Pipe) & Aluminium (Alloy Ingot, 6063, Tense, Purja).',
+        image: '/copper-scrap-slider.png',
+        slug: 'non-ferrous-scrap',
     },
     {
         id: 3,
@@ -49,13 +51,21 @@ const offersData: OfferCard[] = [
     },
 ];
 
-export const Weoffer: React.FC = () => {
-    const handleExplore = () => {
+export interface WeofferProps {
+    onNavigate?: (slug: string) => void;
+}
+
+export const Weoffer: React.FC<WeofferProps> = ({ onNavigate }) => {
+    const handleExplore = (slug?: string) => {
+        if (slug && onNavigate) {
+            onNavigate(slug);
+            return;
+        }
         const el = document.getElementById('products');
         if (el) {
             el.scrollIntoView({ behavior: 'smooth' });
         } else {
-            window.location.href = '/products';
+            window.location.href = slug ? `/products/${slug}` : '/products';
         }
     };
 
@@ -134,7 +144,7 @@ export const Weoffer: React.FC = () => {
                                     <motion.button
                                         whileHover={{ scale: 1.06, backgroundColor: '#ffffff', color: '#0f2438' }}
                                         whileTap={{ scale: 0.95 }}
-                                        onClick={handleExplore}
+                                        onClick={() => handleExplore(item.slug)}
                                         className="inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full border border-white/60 bg-black/30 hover:bg-white text-white hover:text-[#0f2438] text-xs sm:text-[13px] font-semibold tracking-wide transition-all duration-300 backdrop-blur-md cursor-pointer shadow-sm group/btn"
                                     >
                                         <span>Explore Us</span>
