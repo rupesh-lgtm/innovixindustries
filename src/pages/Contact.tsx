@@ -4,14 +4,18 @@ import { Mail, Phone, MapPin, Clock, MessageSquare, Headphones, ShieldCheck } fr
 import { PartnerWithUs } from '../components/PartnerWithUs';
 import { StatsBanner } from '../components/StatsBanner';
 import { FloatingActions } from '../components/FloatingActions';
+import { useCMS } from '../context/CMSContext';
 
 export const ContactPage: React.FC = () => {
+  const { site, contact } = useCMS();
+  const contactHero = site?.pages?.contact;
+
   return (
     <div className="w-full bg-white dark:bg-[#07131e] text-gray-900 dark:text-gray-100 select-none transition-colors duration-300">
       {/* 1. Contact Page Hero Banner */}
       <section className="relative w-full h-[280px] sm:h-[340px] md:h-[380px] overflow-hidden flex items-center bg-[#072d4b] dark:bg-[#040c14]">
         <img
-          src="/copper-scrap-slider.png"
+          src={contactHero?.heroImage || '/copper-scrap-slider.png'}
           alt="Contact Innovix Industries"
           className="absolute inset-0 w-full h-full object-cover filter brightness-[0.35] dark:brightness-[0.25] contrast-[1.15]"
         />
@@ -25,13 +29,13 @@ export const ContactPage: React.FC = () => {
             className="max-w-2xl"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-sm border border-rose-400/20">
-              <Headphones className="w-3.5 h-3.5" /> 24/7 Global Trading & Inquiries
+              <Headphones className="w-3.5 h-3.5" /> {contactHero?.heroBadge || '24/7 Global Trading & Inquiries'}
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
-              Get in Touch with Us
+              {contactHero?.heroTitle || 'Get in Touch with Us'}
             </h1>
             <p className="text-gray-200 dark:text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              Connect with our procurement and metallurgical sales desk for verified quotes, container shipping assays, and international trade assistance.
+              {contactHero?.heroSubtitle || 'Connect with our procurement and metallurgical sales desk for verified quotes, container shipping assays, and international trade assistance.'}
             </p>
           </motion.div>
         </div>
@@ -54,8 +58,8 @@ export const ContactPage: React.FC = () => {
               </div>
               <h4 className="text-base font-bold text-gray-900 dark:text-white mb-1">Direct Phone</h4>
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">Mon-Sat from 9am to 7pm IST.</p>
-              <a href="tel:01204977413" className="text-sm font-extrabold text-[#b65862] dark:text-rose-400 hover:underline">
-                01204977413
+              <a href={`tel:${contact.directPhone}`} className="text-sm font-extrabold text-[#b65862] dark:text-rose-400 hover:underline">
+                {contact.directPhone}
               </a>
             </div>
           </motion.div>
@@ -74,8 +78,8 @@ export const ContactPage: React.FC = () => {
               </div>
               <h4 className="text-base font-bold text-gray-900 dark:text-white mb-1">Email Inquiries</h4>
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">Expect replies within 4 business hours.</p>
-              <a href="mailto:info@innovixipl.com" className="text-sm font-extrabold text-[#072d4b] dark:text-blue-400 hover:underline">
-                info@innovixipl.com
+              <a href={`mailto:${contact.publicEmail}`} className="text-sm font-extrabold text-[#072d4b] dark:text-blue-400 hover:underline">
+                {contact.publicEmail}
               </a>
             </div>
           </motion.div>
@@ -94,7 +98,7 @@ export const ContactPage: React.FC = () => {
               </div>
               <h4 className="text-base font-bold text-gray-900 dark:text-white mb-1">Corporate Office</h4>
               <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-                C-35, 1st Floor, Sector-6, Noida, Uttar Pradesh, India 201301
+                {contact.officeAddress}
               </p>
             </div>
           </motion.div>
@@ -113,7 +117,7 @@ export const ContactPage: React.FC = () => {
               </div>
               <h4 className="text-base font-bold text-gray-900 dark:text-white mb-1">Instant WhatsApp</h4>
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">Quick inventory and pricing quotes.</p>
-              <a href="https://wa.me/919717033816" target="_blank" rel="noreferrer" className="text-sm font-extrabold text-[#b65862] dark:text-rose-400 hover:underline">
+              <a href={contact.whatsappUrl} target="_blank" rel="noreferrer" className="text-sm font-extrabold text-[#b65862] dark:text-rose-400 hover:underline">
                 Chat on WhatsApp →
               </a>
             </div>

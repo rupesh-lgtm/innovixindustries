@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useCMS } from '../context/CMSContext';
 
 interface IndustryCard {
   id: number;
@@ -48,6 +49,10 @@ const industryCards: IndustryCard[] = [
 ];
 
 export const Instruction: React.FC = () => {
+  const { industries, site } = useCMS();
+  const activeIndustries = industries && industries.length > 0 ? industries : industryCards;
+  const indSection = site?.industriesSection;
+
   return (
     <section className="w-full bg-white dark:bg-[#07131e] py-16 sm:py-20 md:py-24 overflow-hidden select-none transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -62,7 +67,7 @@ export const Instruction: React.FC = () => {
         >
           <div className="relative w-full">
             <img
-              src="/instruction.png"
+              src={indSection?.bannerImage || '/instruction.png'}
               alt="Industry Global Solutions & Strategic Partnership"
               className="w-full h-auto object-contain mx-auto filter dark:brightness-95"
             />
@@ -78,18 +83,27 @@ export const Instruction: React.FC = () => {
           className="text-center max-w-3xl mx-auto mb-12 sm:mb-16"
         >
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#111827] dark:text-white tracking-tight">
-            Innovix Industries Recycling – Sustainable Solutions for a Greener Future
+            {indSection?.heading || 'Innovix Industries Recycling – Sustainable Solutions for a Greener Future'}
           </h2>
           <div className="w-16 h-1 bg-[#b65862] dark:bg-rose-500 mx-auto mt-3 mb-4 rounded-full" />
           <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm leading-relaxed">
-            At <span className="font-semibold text-gray-800 dark:text-gray-200">INNOVIX INDUSTRIES</span>, we deliver smart {' '}
-            <span className="font-semibold text-[#b65862] dark:text-rose-400">sustainable recycling and material solutions that drive industrial efficiency</span>, reduce costs, and build a greener future.
+            {indSection?.subtitle ? (
+              indSection.subtitle
+            ) : (
+              <>
+                At <span className="font-semibold text-gray-800 dark:text-gray-200">INNOVIX INDUSTRIES</span>, we deliver smart{' '}
+                <span className="font-semibold text-[#b65862] dark:text-rose-400">
+                  sustainable recycling and material solutions that drive industrial efficiency
+                </span>
+                , reduce costs, and build a greener future.
+              </>
+            )}
           </p>
         </motion.div>
 
         {/* 6 Grid Cards with 3D Depth */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 md:gap-8 perspective-1000">
-          {industryCards.map((item, index) => (
+          {activeIndustries.map((item, index) => (
             <motion.div
               key={item.id}
               initial={{ opacity: 0, y: 35 }}

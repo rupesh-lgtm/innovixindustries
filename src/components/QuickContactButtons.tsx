@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, Phone, Mail, ArrowUp } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
 
 export const QuickContactButtons: React.FC = () => {
+  const { contact } = useCMS();
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
@@ -22,21 +24,21 @@ export const QuickContactButtons: React.FC = () => {
     {
       id: 'whatsapp',
       icon: MessageCircle,
-      href: 'https://api.whatsapp.com/send/?phone=919211492008&text&type=phone_number&app_absent=0',
+      href: contact.whatsappUrl,
       title: 'WhatsApp Us',
       fill: true,
     },
     {
       id: 'phone',
       icon: Phone,
-      href: 'tel:+919211492008',
+      href: `tel:${contact.directPhone}`,
       title: 'Call Us',
       fill: true,
     },
     {
       id: 'email',
       icon: Mail,
-      href: 'mailto:info@innovixipl.com',
+      href: `mailto:${contact.publicEmail}`,
       title: 'Email Us',
       fill: false,
     },

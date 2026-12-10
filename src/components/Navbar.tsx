@@ -1,11 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
-import {
-  ferrousGrades,
-  nonFerrousCopperGrades,
-  nonFerrousAluminiumGrades,
-} from '../data/productsData';
+import { useCMS } from '../context/CMSContext';
 
 interface NavbarProps {
   onNavigate?: (section: string) => void;
@@ -14,6 +10,14 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = false }) => {
+  const {
+    contact,
+    navigation,
+    categories,
+    ferrousGrades,
+    nonFerrousCopperGrades,
+    nonFerrousAluminiumGrades,
+  } = useCMS();
   const [productsOpen, setProductsOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<'ferrous' | 'non-ferrous' | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -40,6 +44,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
   };
 
   const isHeaderTransparent = isTransparent && !scrolled;
+
+  const fallbackHeaderLinks = [
+    { id: 1, label: 'About Us', target: 'about' },
+    { id: 2, label: 'Products', target: 'products' },
+    { id: 3, label: 'Sustainability', target: 'sustainability' },
+    { id: 4, label: 'Testimonials', target: 'testimonials' },
+    { id: 5, label: 'Our Team', target: 'team' },
+    { id: 6, label: 'Careers', target: 'careers' },
+    { id: 7, label: 'Contact Us', target: 'contact' },
+  ];
+  const headerLinks = navigation?.header?.length ? navigation.header : fallbackHeaderLinks;
+
+  const ferrousCategory = categories['ferrous-scrap'];
+  const nonFerrousCategory = categories['non-ferrous-scrap'];
+  const copperLabel = nonFerrousCopperGrades[0]?.subCategoryLabel || 'Copper Scrap';
+  const aluminiumLabel = nonFerrousAluminiumGrades[0]?.subCategoryLabel || 'Aluminium';
 
   return (
     <motion.header
@@ -70,9 +90,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
               className="flex items-center"
             >
               <img
-                src="/logo.png"
+                src={contact.logoUrl || '/logo.png'}
                 onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = '/logo_original.png';
+                  (e.currentTarget as HTMLImageElement).src = '/logo.png';
                 }}
                 alt="Innovix Industries Logo"
                 className="w-32 sm:w-36 md:w-40 lg:w-44 h-auto max-h-12 sm:max-h-14 object-contain filter dark:brightness-110"
@@ -80,224 +100,180 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
             </motion.div>
           </a>
 
-          {/* Desktop Nav Links */}
+          {/* Desktop Nav Links (labels, order and targets from Wagtail) */}
           <nav className="hidden md:flex items-center space-x-4 lg:space-x-6 xl:space-x-7 text-[14px] lg:text-[15px] font-semibold text-gray-800 dark:text-gray-200 transition-colors">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleNavClick('about')}
-              className="hover:text-[var(--theme-primary)] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[2px] after:bg-[var(--theme-primary)] after:transition-all cursor-pointer whitespace-nowrap"
-            >
-              About Us
-            </motion.button>
-
-            {/* Products Dropdown with Cascading Submenu on Hover */}
-            <div
-              className="relative"
-              onMouseEnter={() => setProductsOpen(true)}
-              onMouseLeave={() => {
-                setProductsOpen(false);
-                setHoveredCategory(null);
-              }}
-            >
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => handleNavClick('products')}
-                className="flex items-center gap-1 hover:text-[var(--theme-primary)] py-1 transition-colors group cursor-pointer whitespace-nowrap"
-              >
-                <span>Products</span>
-                <ChevronDown
-                  className={`w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-[var(--theme-primary)] transition-transform duration-200 ${
-                    productsOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </motion.button>
-
-              <AnimatePresence>
-                {productsOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                    transition={{ duration: 0.18 }}
-                    className="absolute top-full left-0 pt-2 z-[110]"
+            {headerLinks.map((link) =>
+              link.target === 'products' ? (
+                <div
+                  key={link.id}
+                  className="relative"
+                  onMouseEnter={() => setProductsOpen(true)}
+                  onMouseLeave={() => {
+                    setProductsOpen(false);
+                    setHoveredCategory(null);
+                  }}
+                >
+                  <motion.button
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => handleNavClick('products')}
+                    className="flex items-center gap-1 hover:text-[var(--theme-primary)] py-1 transition-colors group cursor-pointer whitespace-nowrap"
                   >
-                    <div className="relative flex items-start">
-                      {/* Level 1: Only Two Options (Ferrous & Non-Ferrous Scrap) */}
-                      <div className="w-60 bg-white dark:bg-[#0a1b2b] rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 py-2.5 text-sm">
-                        {/* Option 1: Ferrous Scrap */}
-                        <button
-                          type="button"
-                          onMouseEnter={() => setHoveredCategory('ferrous')}
-                          onClick={() => handleNavClick('ferrous-scrap')}
-                          className={`w-full flex items-center justify-between px-4 py-3 text-left font-semibold transition-all cursor-pointer ${
-                            hoveredCategory === 'ferrous'
-                              ? 'bg-sky-50/90 dark:bg-slate-800/90 text-[var(--theme-primary)] pl-5'
-                              : 'text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
-                          }`}
-                        >
-                          <div>
-                            <span className="block text-sm font-bold">Ferrous Scrap</span>
-                            <span className="block text-[11px] font-medium text-gray-400 dark:text-gray-400">
-                              HMS 1, CRC & Cast Iron
-                            </span>
-                          </div>
-                          <ChevronRight className="w-4 h-4 shrink-0 opacity-70" />
-                        </button>
+                    <span>{link.label}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-[var(--theme-primary)] transition-transform duration-200 ${
+                        productsOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </motion.button>
 
-                        {/* Option 2: Non-Ferrous Scrap */}
-                        <button
-                          type="button"
-                          onMouseEnter={() => setHoveredCategory('non-ferrous')}
-                          onClick={() => handleNavClick('non-ferrous-scrap')}
-                          className={`w-full flex items-center justify-between px-4 py-3 text-left font-semibold transition-all cursor-pointer ${
-                            hoveredCategory === 'non-ferrous'
-                              ? 'bg-sky-50/90 dark:bg-slate-800/90 text-[var(--theme-primary)] pl-5'
-                              : 'text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
-                          }`}
-                        >
-                          <div>
-                            <span className="block text-sm font-bold">Non-Ferrous Scrap</span>
-                            <span className="block text-[11px] font-medium text-gray-400 dark:text-gray-400">
-                              Copper Scrap & Aluminium
-                            </span>
-                          </div>
-                          <ChevronRight className="w-4 h-4 shrink-0 opacity-70" />
-                        </button>
-                      </div>
-
-                      {/* Level 2 Flyout on Ferrous Scrap Hover */}
-                      <AnimatePresence>
-                        {hoveredCategory === 'ferrous' && (
-                          <motion.div
-                            initial={{ opacity: 0, x: -6 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -6 }}
-                            transition={{ duration: 0.16 }}
-                            className="pl-2"
-                          >
-                            <div className="w-64 bg-white dark:bg-[#0a1b2b] rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 p-4">
-                              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                Ferrous Scrap Grades
-                              </div>
-                              <div className="space-y-1">
-                                {ferrousGrades.map((grade) => (
-                                  <button
-                                    key={grade.slug}
-                                    type="button"
-                                    onClick={() => handleNavClick(grade.slug)}
-                                    className="w-full text-left px-2.5 py-2 rounded-lg text-[13px] font-medium text-gray-700 dark:text-gray-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors cursor-pointer block"
-                                  >
-                                    {grade.name}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          </motion.div>
-                        )}
-
-                        {/* Level 2 Flyout on Non-Ferrous Scrap Hover */}
-                        {hoveredCategory === 'non-ferrous' && (
-                          <motion.div
-                            initial={{ opacity: 0, x: -6 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            exit={{ opacity: 0, x: -6 }}
-                            transition={{ duration: 0.16 }}
-                            className="pl-2"
-                          >
-                            <div className="w-[430px] bg-white dark:bg-[#0a1b2b] rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 p-5 grid grid-cols-2 gap-5">
-                              {/* Copper Scrap Sub-Column */}
+                  <AnimatePresence>
+                    {productsOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                        transition={{ duration: 0.18 }}
+                        className="absolute top-full left-0 pt-2 z-[110]"
+                      >
+                        <div className="relative flex items-start">
+                          {/* Level 1: Only Two Options (Ferrous & Non-Ferrous Scrap) */}
+                          <div className="w-60 bg-white dark:bg-[#0a1b2b] rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 py-2.5 text-sm">
+                            <button
+                              type="button"
+                              onMouseEnter={() => setHoveredCategory('ferrous')}
+                              onClick={() => handleNavClick('ferrous-scrap')}
+                              className={`w-full flex items-center justify-between px-4 py-3 text-left font-semibold transition-all cursor-pointer ${
+                                hoveredCategory === 'ferrous'
+                                  ? 'bg-sky-50/90 dark:bg-slate-800/90 text-[var(--theme-primary)] pl-5'
+                                  : 'text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                              }`}
+                            >
                               <div>
-                                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                  Copper Scrap
-                                </div>
-                                <div className="space-y-1">
-                                  {nonFerrousCopperGrades.map((grade) => (
-                                    <button
-                                      key={grade.slug}
-                                      type="button"
-                                      onClick={() => handleNavClick(grade.slug)}
-                                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-gray-700 dark:text-gray-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors cursor-pointer block"
-                                    >
-                                      {grade.name}
-                                    </button>
-                                  ))}
-                                </div>
+                                <span className="block text-sm font-bold">{ferrousCategory?.name || 'Ferrous Scrap'}</span>
+                                <span className="block text-[11px] font-medium text-gray-400 dark:text-gray-400">
+                                  {ferrousCategory?.heroSubtitle || 'HMS 1, CRC & Cast Iron'}
+                                </span>
                               </div>
+                              <ChevronRight className="w-4 h-4 shrink-0 opacity-70" />
+                            </button>
 
-                              {/* Aluminium Sub-Column */}
+                            <button
+                              type="button"
+                              onMouseEnter={() => setHoveredCategory('non-ferrous')}
+                              onClick={() => handleNavClick('non-ferrous-scrap')}
+                              className={`w-full flex items-center justify-between px-4 py-3 text-left font-semibold transition-all cursor-pointer ${
+                                hoveredCategory === 'non-ferrous'
+                                  ? 'bg-sky-50/90 dark:bg-slate-800/90 text-[var(--theme-primary)] pl-5'
+                                  : 'text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
+                              }`}
+                            >
                               <div>
-                                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                  Aluminium
-                                </div>
-                                <div className="space-y-1">
-                                  {nonFerrousAluminiumGrades.map((grade) => (
-                                    <button
-                                      key={grade.slug}
-                                      type="button"
-                                      onClick={() => handleNavClick(grade.slug)}
-                                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-gray-700 dark:text-gray-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors cursor-pointer block"
-                                    >
-                                      {grade.name}
-                                    </button>
-                                  ))}
-                                </div>
+                                <span className="block text-sm font-bold">{nonFerrousCategory?.name || 'Non-Ferrous Scrap'}</span>
+                                <span className="block text-[11px] font-medium text-gray-400 dark:text-gray-400">
+                                  {nonFerrousCategory?.heroSubtitle || 'Copper Scrap & Aluminium'}
+                                </span>
                               </div>
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                              <ChevronRight className="w-4 h-4 shrink-0 opacity-70" />
+                            </button>
+                          </div>
 
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleNavClick('sustainability')}
-              className="hover:text-[var(--theme-primary)] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[2px] after:bg-[var(--theme-primary)] after:transition-all cursor-pointer whitespace-nowrap"
-            >
-              Sustainability
-            </motion.button>
+                          {/* Level 2 Flyout on Ferrous Scrap Hover */}
+                          <AnimatePresence>
+                            {hoveredCategory === 'ferrous' && (
+                              <motion.div
+                                initial={{ opacity: 0, x: -6 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -6 }}
+                                transition={{ duration: 0.16 }}
+                                className="pl-2"
+                              >
+                                <div className="w-64 bg-white dark:bg-[#0a1b2b] rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 p-4">
+                                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    {ferrousCategory?.name || 'Ferrous Scrap'} Grades
+                                  </div>
+                                  <div className="space-y-1">
+                                    {ferrousGrades.map((grade) => (
+                                      <button
+                                        key={grade.slug}
+                                        type="button"
+                                        onClick={() => handleNavClick(grade.slug)}
+                                        className="w-full text-left px-2.5 py-2 rounded-lg text-[13px] font-medium text-gray-700 dark:text-gray-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors cursor-pointer block"
+                                      >
+                                        {grade.name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
 
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleNavClick('testimonials')}
-              className="hover:text-[var(--theme-primary)] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[2px] after:bg-[var(--theme-primary)] after:transition-all cursor-pointer whitespace-nowrap"
-            >
-              Testimonials
-            </motion.button>
+                            {/* Level 2 Flyout on Non-Ferrous Scrap Hover */}
+                            {hoveredCategory === 'non-ferrous' && (
+                              <motion.div
+                                initial={{ opacity: 0, x: -6 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -6 }}
+                                transition={{ duration: 0.16 }}
+                                className="pl-2"
+                              >
+                                <div className="w-[430px] bg-white dark:bg-[#0a1b2b] rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 p-5 grid grid-cols-2 gap-5">
+                                  <div>
+                                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                      {copperLabel}
+                                    </div>
+                                    <div className="space-y-1">
+                                      {nonFerrousCopperGrades.map((grade) => (
+                                        <button
+                                          key={grade.slug}
+                                          type="button"
+                                          onClick={() => handleNavClick(grade.slug)}
+                                          className="w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-gray-700 dark:text-gray-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors cursor-pointer block"
+                                        >
+                                          {grade.name}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
 
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleNavClick('team')}
-              className="hover:text-[var(--theme-primary)] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[2px] after:bg-[var(--theme-primary)] after:transition-all cursor-pointer whitespace-nowrap"
-            >
-              Our Team
-            </motion.button>
-
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleNavClick('careers')}
-              className="hover:text-[var(--theme-primary)] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[2px] after:bg-[var(--theme-primary)] after:transition-all cursor-pointer whitespace-nowrap"
-            >
-              Careers
-            </motion.button>
-
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => handleNavClick('contact')}
-              className="hover:text-[var(--theme-primary)] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[2px] after:bg-[var(--theme-primary)] after:transition-all cursor-pointer whitespace-nowrap"
-            >
-              Contact Us
-            </motion.button>
+                                  <div>
+                                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--theme-primary)] pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                      {aluminiumLabel}
+                                    </div>
+                                    <div className="space-y-1">
+                                      {nonFerrousAluminiumGrades.map((grade) => (
+                                        <button
+                                          key={grade.slug}
+                                          type="button"
+                                          onClick={() => handleNavClick(grade.slug)}
+                                          className="w-full text-left px-2.5 py-1.5 rounded-lg text-[13px] font-medium text-gray-700 dark:text-gray-300 hover:bg-sky-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors cursor-pointer block"
+                                        >
+                                          {grade.name}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ) : (
+                <motion.button
+                  key={link.id}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handleNavClick(link.target)}
+                  className="hover:text-[var(--theme-primary)] transition-colors relative py-1 after:absolute after:bottom-0 after:left-0 after:w-0 hover:after:w-full after:h-[2px] after:bg-[var(--theme-primary)] after:transition-all cursor-pointer whitespace-nowrap"
+                >
+                  {link.label}
+                </motion.button>
+              )
+            )}
           </nav>
 
           {/* Right Action: Mobile Hamburger (Theme Studio, Dark Theme, Home commented out as requested) */}

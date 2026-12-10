@@ -4,6 +4,9 @@ export interface SEOConfig {
   keywords?: string;
   canonical?: string;
   ogImage?: string;
+  type?: string;
+  robots?: string;
+  siteName?: string;
 }
 
 export const defaultSEO: SEOConfig = {
@@ -14,6 +17,9 @@ export const defaultSEO: SEOConfig = {
     'metal scrap supplier, ferrous scrap India, non ferrous scrap, copper wire scrap, millberry copper, aluminium scrap, brass scrap, ISRI grade scrap, recycling materials',
   canonical: 'https://innovixindustries.com/',
   ogImage: 'https://innovixindustries.com/industry-solutions-hero.jpg',
+  type: 'website',
+  robots: 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1',
+  siteName: 'Innovix Industries',
 };
 
 export const pageSEOMap: Record<string, SEOConfig> = {
@@ -28,6 +34,18 @@ export const pageSEOMap: Record<string, SEOConfig> = {
     description:
       'Discover the legacy of Innovix Industries. Over 15+ years of sustainable metallurgy, sorting excellence, and nationwide scrap supply networks.',
     canonical: 'https://innovixindustries.com/about',
+  },
+  sustainability: {
+    title: 'Sustainability & Circular Metallurgy | Innovix Industries',
+    description:
+      "Discover Innovix's sustainability pillars: energy conservation, carbon footprint reduction, zero-landfill diversion, and traceable environmental safety across the metal recycling value chain.",
+    canonical: 'https://innovixindustries.com/sustainability',
+  },
+  testimonials: {
+    title: 'Client Testimonials | Innovix Industries',
+    description:
+      'Hear from procurement, operations and supply chain leaders about metal scrap supply, purity, dispatch and ESG results with Innovix Industries.',
+    canonical: 'https://innovixindustries.com/testimonials',
   },
   products: {
     title: 'Product Catalog | Ferrous & Non-Ferrous Scrap - Innovix Industries',
@@ -73,55 +91,85 @@ export const pageSEOMap: Record<string, SEOConfig> = {
   },
 };
 
-export const updateSEO = (config: SEOConfig) => {
-  // Update Title
-  document.title = config.title;
+export const SITE_URL = 'https://innovixindustries.com';
 
-  // Update or create Meta Description
-  let metaDesc = document.querySelector('meta[name="description"]');
-  if (!metaDesc) {
-    metaDesc = document.createElement('meta');
-    metaDesc.setAttribute('name', 'description');
-    document.head.appendChild(metaDesc);
-  }
-  metaDesc.setAttribute('content', config.description);
-
-  // Update or create Meta Keywords
-  if (config.keywords) {
-    let metaKey = document.querySelector('meta[name="keywords"]');
-    if (!metaKey) {
-      metaKey = document.createElement('meta');
-      metaKey.setAttribute('name', 'keywords');
-      document.head.appendChild(metaKey);
-    }
-    metaKey.setAttribute('content', config.keywords);
-  }
-
-  // Update Canonical
-  const canonicalUrl = config.canonical || window.location.href;
-  let linkCanonical = document.querySelector('link[rel="canonical"]');
-  if (!linkCanonical) {
-    linkCanonical = document.createElement('link');
-    linkCanonical.setAttribute('rel', 'canonical');
-    document.head.appendChild(linkCanonical);
-  }
-  linkCanonical.setAttribute('href', canonicalUrl);
-
-  // Update OG Title & Description
-  const ogTitle = document.querySelector('meta[property="og:title"]');
-  if (ogTitle) ogTitle.setAttribute('content', config.title);
-
-  const ogDesc = document.querySelector('meta[property="og:description"]');
-  if (ogDesc) ogDesc.setAttribute('content', config.description);
-
-  const ogUrl = document.querySelector('meta[property="og:url"]');
-  if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
-
-  // Update Twitter Title & Description
-  const twTitle = document.querySelector('meta[name="twitter:title"]');
-  if (twTitle) twTitle.setAttribute('content', config.title);
-
-  const twDesc = document.querySelector('meta[name="twitter:description"]');
-  if (twDesc) twDesc.setAttribute('content', config.description);
+export const absoluteUrl = (url?: string | null, base: string = SITE_URL): string => {
+  if (!url) return `${base.replace(/\/$/, '')}/industry-solutions-hero.jpg`;
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${base.replace(/\/$/, '')}${url.startsWith('/') ? url : `/${url}`}`;
 };
 
+const upsertMeta = (attr: 'name' | 'property', key: string, content?: string) => {
+  if (!content) return;
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+};
+
+const upsertLink = (rel: string, href: string, extra?: Record<string, string>) => {
+  let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', rel);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+  if (extra) {
+    Object.entries(extra).forEach(([k, v]) => el!.setAttribute(k, v));
+  }
+};
+
+export const updateSEO = (config: SEOConfig) => {
+  const canonicalUrl = config.canonical || window.location.href;
+  const image = absoluteUrl(config.ogImage);
+  const type = config.type || 'website';
+  const robots =
+    config.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
+
+  document.title = config.title;
+
+  upsertMeta('name', 'title', config.title);
+  upsertMeta('name', 'description', config.description);
+  upsertMeta('name', 'keywords', config.keywords);
+  upsertMeta('name', 'robots', robots);
+
+  upsertMeta('property', 'og:type', type);
+  upsertMeta('property', 'og:url', canonicalUrl);
+  upsertMeta('property', 'og:site_name', config.siteName || 'Innovix Industries');
+  upsertMeta('property', 'og:title', config.title);
+  upsertMeta('property', 'og:description', config.description);
+  upsertMeta('property', 'og:image', image);
+  upsertMeta('property', 'og:image:alt', config.title);
+  upsertMeta('property', 'og:locale', 'en_US');
+
+  upsertMeta('name', 'twitter:card', 'summary_large_image');
+  upsertMeta('name', 'twitter:url', canonicalUrl);
+  upsertMeta('name', 'twitter:title', config.title);
+  upsertMeta('name', 'twitter:description', config.description);
+  upsertMeta('name', 'twitter:image', image);
+
+  upsertLink('canonical', canonicalUrl);
+  upsertLink('alternate', canonicalUrl, { hreflang: 'en' });
+};
+
+/**
+ * Replace the page-level JSON-LD block. Global Organization / WebSite data is
+ * injected server-side; this adds page-specific BreadcrumbList / Product data.
+ */
+export const setPageStructuredData = (data: Record<string, unknown> | null) => {
+  const id = 'innovix-page-schema';
+  const existing = document.getElementById(id);
+  if (!data) {
+    existing?.remove();
+    return;
+  }
+  const script = (existing as HTMLScriptElement) || document.createElement('script');
+  script.id = id;
+  script.type = 'application/ld+json';
+  script.textContent = JSON.stringify(data);
+  if (!existing) document.head.appendChild(script);
+};

@@ -10,19 +10,22 @@ import WhyChoose from '../components/WhyChoose';
 import Instruction from '../components/Instruction';
 import Sustainability from '../components/Sustainability';
 import Testimonials from '../components/Testimonials';
+import { useCMS } from '../context/CMSContext';
 
 interface HomePageProps {
   onNavigate?: (section: string) => void;
 }
 
 export const Home: React.FC<HomePageProps> = ({ onNavigate }) => {
+  const { site } = useCMS();
+
   return (
     <>
-      {/* Full-width Video Hero Slider running behind the transparent navbar */}
+      {/* Full-width Video Hero Slider managed via Wagtail CMS */}
       <VideoSlider
-        src="/videoslider.mp4"
-        poster="/recycle-slider.png"
-        title="Industrial Recycling & Scrap Processing"
+        src={site?.hero.videoUrl || '/videoslider.mp4'}
+        poster={site?.hero.posterUrl || '/recycle-slider.png'}
+        title={site?.hero.title || 'Industrial Recycling & Scrap Processing'}
         className="w-full"
       />
 

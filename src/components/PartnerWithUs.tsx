@@ -13,12 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import {
-  productGrades,
-  ferrousGrades,
-  nonFerrousCopperGrades,
-  nonFerrousAluminiumGrades,
-} from '../data/productsData';
+import { useCMS } from '../context/CMSContext';
 
 export interface PartnerWithUsProps {
   defaultProduct?: string;
@@ -57,12 +52,25 @@ const buildAutoMessage = (name?: string, isri?: string) => {
 };
 
 export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '' }) => {
-  const [submitted, setSubmitted] = useState(false);
+  const {
+    contact,
+    products,
+    ferrousGrades,
+    nonFerrousCopperGrades,
+    nonFerrousAluminiumGrades,
+    site,
+    inquiryTypes: cmsInquiryTypes,
+  } = useCMS();
+
+  const inquiryTypeOptions = cmsInquiryTypes?.length ? cmsInquiryTypes : INQUIRY_TYPES;
+
+  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [highlightPrefill, setHighlightPrefill] = useState(false);
   const isCustomMessageRef = useRef(false);
 
-  const initialGrade = productGrades.find((g) => g.slug === defaultProduct);
+  const initialGrade = products.find((g) => g.slug === defaultProduct);
 
   const [formData, setFormData] = useState({
     inquiryType: 'Buy Material (Procurement)',
@@ -81,7 +89,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
 
   useEffect(() => {
     if (defaultProduct) {
-      const matched = productGrades.find((g) => g.slug === defaultProduct);
+      const matched = products.find((g) => g.slug === defaultProduct);
       setFormData((prev) => ({
         ...prev,
         product: defaultProduct,
@@ -91,7 +99,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
             : prev.message,
       }));
     }
-  }, [defaultProduct]);
+  }, [defaultProduct, products]);
 
   // Listen for Enquire Now clicks from product catalog cards & sliders
   useEffect(() => {
@@ -100,7 +108,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
       const { productSlug, productName, isriCode } = customEvent.detail || {};
       if (!productSlug) return;
 
-      const matched = productGrades.find((g) => g.slug === productSlug);
+      const matched = products.find((g) => g.slug === productSlug);
       const resolvedName = productName || matched?.name || productSlug;
       const resolvedIsri = isriCode || matched?.isriCode;
 
@@ -120,7 +128,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
 
     window.addEventListener('innovix-prefill-inquiry', handlePrefill);
     return () => window.removeEventListener('innovix-prefill-inquiry', handlePrefill);
-  }, []);
+  }, [products]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -138,7 +146,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
     }
 
     if (name === 'product') {
-      const matched = productGrades.find((g) => g.slug === value);
+      const matched = products.find((g) => g.slug === value);
       setFormData((prev) => ({
         ...prev,
         product: value,
@@ -157,9 +165,10 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
   const cleanGstin = formData.gstin.trim().toUpperCase();
   const isValidGstinFormat = GSTIN_REGEX.test(cleanGstin);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setSubmittedMessage(null);
 
     if (isIndia && cleanGstin && !isValidGstinFormat) {
       setFormError(
@@ -173,19 +182,58 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
       return;
     }
 
-    setSubmitted(true);
+    const selectedGradeLabel =
+      products.find((g) => g.slug === formData.product)?.name ||
+      formData.product ||
+      'General Catalog';
+
+    setSubmitting(true);
+    try {
+      const apiBase = import.meta.env.VITE_CMS_API_BASE || '';
+      const response = await fetch(`${apiBase}/api/inquiries/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...formData,
+          gstin: cleanGstin,
+          productName: selectedGradeLabel,
+        }),
+      });
+
+      const payload = await response.json().catch(() => null);
+      if (response.ok && payload?.ok) {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.7 },
+          colors: ['#0284c7', '#072d4b', '#10b981', '#f59e0b'],
+        });
+        setSubmittedMessage(
+          payload.emailSent
+            ? 'Your verified inquiry has been recorded in Wagtail CMS and dispatched via SMTP!'
+            : 'Your verified inquiry has been saved in Wagtail CMS!'
+        );
+        setTimeout(() => setSubmittedMessage(null), 6500);
+        setSubmitting(false);
+        return;
+      }
+
+      if (response.status >= 400 && response.status < 500 && payload?.error) {
+        setFormError(payload.error);
+        setSubmitting(false);
+        return;
+      }
+    } catch {
+      // Backend unreachable (static build mode) -> graceful mailto fallback below
+    }
+
+    // Fallback mailto when backend API is unavailable
     confetti({
       particleCount: 80,
       spread: 70,
       origin: { y: 0.7 },
       colors: ['#0284c7', '#072d4b', '#10b981', '#f59e0b'],
     });
-
-    const selectedGradeLabel =
-      productGrades.find((g) => g.slug === formData.product)?.name ||
-      formData.product ||
-      'General Catalog';
-
     const subject = encodeURIComponent(
       `[${formData.inquiryType}] ${formData.companyName} (${cleanGstin}) — ${selectedGradeLabel}`
     );
@@ -206,13 +254,9 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
       ``,
       `Message & Technical Specifications:`,
       `${formData.message || 'No additional message'}`,
-      ``,
-      `======================================`,
-      `Submitted via Innovix Industries Official Portal`,
-      `Timestamp: ${new Date().toLocaleString()}`,
     ].join('\n');
 
-    const mailtoUrl = `mailto:megha.chopra@innovixtechnology.com?subject=${subject}&body=${encodeURIComponent(
+    const mailtoUrl = `mailto:${contact.publicEmail}?subject=${subject}&body=${encodeURIComponent(
       emailBody
     )}`;
 
@@ -224,7 +268,9 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
     link.click();
     document.body.removeChild(link);
 
-    setTimeout(() => setSubmitted(false), 5500);
+    setSubmittedMessage('Your verified commercial inquiry has been prepared for our trade desk.');
+    setTimeout(() => setSubmittedMessage(null), 5500);
+    setSubmitting(false);
   };
 
   return (
@@ -242,7 +288,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
           className="mb-8 sm:mb-10"
         >
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#b65862] dark:text-rose-400 tracking-tight">
-            Partner With Us
+            {site?.partnerSection?.heading || 'Partner With Us'}
           </h2>
           <div className="w-14 h-1 bg-emerald-600 dark:bg-emerald-500 mt-2 rounded-full" />
         </motion.div>
@@ -260,13 +306,14 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
             <div className="bg-white dark:bg-[#091724] rounded-3xl p-6 sm:p-8 md:p-9 shadow-xl dark:shadow-2xl border border-gray-100 dark:border-slate-800 h-full flex flex-col justify-between card-3d">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[#b65862] dark:text-rose-400">
-                  Direct Connectivity
+                  {site?.partnerSection?.directKicker || 'Direct Connectivity'}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-[#072d4b] dark:text-white mt-1 mb-3">
-                  Inquiries & Global Trade Desk
+                  {site?.partnerSection?.directHeading || 'Inquiries & Global Trade Desk'}
                 </h3>
                 <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm leading-relaxed mb-6">
-                  Collaborate with Innovix Industries for certified secondary metal procurement, reliable international shipment logistics, and long-term recycling partnerships.
+                  {site?.partnerSection?.directBody ||
+                    'Collaborate with Innovix Industries for certified secondary metal procurement, reliable international shipment logistics, and long-term recycling partnerships.'}
                 </p>
 
                 <div className="space-y-4 pt-1">
@@ -279,7 +326,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                         Corporate Office
                       </h4>
                       <p className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 leading-snug mt-0.5">
-                        C-35, 1st Floor, Sector-6, Noida, Uttar Pradesh, India 201301
+                        {contact.officeAddress}
                       </p>
                     </div>
                   </div>
@@ -293,10 +340,10 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                         Email Inquiries
                       </h4>
                       <a
-                        href="mailto:info@innovixipl.com"
+                        href={`mailto:${contact.publicEmail}`}
                         className="text-xs sm:text-sm font-semibold text-[#072d4b] dark:text-blue-300 hover:underline block mt-0.5"
                       >
-                        info@innovixipl.com
+                        {contact.publicEmail}
                       </a>
                     </div>
                   </div>
@@ -310,10 +357,10 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                         Direct Desk
                       </h4>
                       <a
-                        href="tel:01204977413"
+                        href={`tel:${contact.directPhone}`}
                         className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 hover:text-[#b65862] dark:hover:text-rose-400 block mt-0.5"
                       >
-                        01204977413
+                        {contact.directPhone}
                       </a>
                     </div>
                   </div>
@@ -327,7 +374,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                         Trading Hours
                       </h4>
                       <p className="text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 mt-0.5">
-                        Monday – Saturday: 9:00 AM – 7:00 PM IST
+                        {contact.tradingHours}
                       </p>
                     </div>
                   </div>
@@ -336,7 +383,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
 
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/40">
                 <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>Verified B2B Procurement · GSTIN & Assay Backed Trade</span>
+                <span>{site?.partnerSection?.verifiedBadge || 'Verified B2B Procurement · GSTIN & Assay Backed Trade'}</span>
               </div>
             </div>
           </motion.div>
@@ -359,23 +406,23 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <p className="text-xs sm:text-sm font-bold text-[#072d4b] dark:text-white flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-[var(--theme-primary)]" />
-                  <span>Verified Company Commercial Inquiry</span>
+                  <span>{site?.partnerSection?.subheading || 'Verified Company Commercial Inquiry'}</span>
                 </p>
                 {formData.product && (
                   <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-[var(--theme-primary)] border border-sky-200 dark:border-sky-800/50">
-                    Selected: {productGrades.find((g) => g.slug === formData.product)?.name || formData.product}
+                    Selected: {products.find((g) => g.slug === formData.product)?.name || formData.product}
                   </span>
                 )}
               </div>
 
-              {submitted && (
+              {submittedMessage && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   className="mb-5 p-3.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center gap-2.5 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-medium"
                 >
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  Your verified company inquiry has been prepared for dispatch to our trade desk!
+                  <span>{submittedMessage}</span>
                 </motion.div>
               )}
 
@@ -397,7 +444,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                     Nature of Inquiry *
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {INQUIRY_TYPES.map((type) => {
+                    {inquiryTypeOptions.map((type) => {
                       const active = formData.inquiryType === type;
                       return (
                         <button
@@ -584,9 +631,10 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                   whileHover={{ scale: 1.015, y: -2 }}
                   whileTap={{ scale: 0.985, y: 1 }}
                   type="submit"
-                  className="w-full py-3.5 bg-[#072d4b] dark:bg-[var(--theme-primary)] hover:bg-[var(--theme-primary)] dark:hover:bg-[var(--theme-primary-hover)] text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xl transition-all cursor-pointer tracking-wide flex items-center justify-center gap-2 btn-3d"
+                  disabled={submitting}
+                  className="w-full py-3.5 bg-[#072d4b] dark:bg-[var(--theme-primary)] hover:bg-[var(--theme-primary)] dark:hover:bg-[var(--theme-primary-hover)] disabled:opacity-60 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xl transition-all cursor-pointer tracking-wide flex items-center justify-center gap-2 btn-3d"
                 >
-                  <span>Submit Verified Inquiry</span>
+                  <span>{submitting ? 'Submitting Inquiry...' : 'Submit Verified Inquiry'}</span>
                   <Send className="w-4 h-4" />
                 </motion.button>
               </form>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Quote, Star, ChevronLeft, ChevronRight, Building2, CheckCircle2 } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
 
 interface TestimonialItem {
   id: number;
@@ -56,35 +57,40 @@ const testimonialsData: TestimonialItem[] = [
 ];
 
 export const Testimonials: React.FC = () => {
+  const { testimonials: cmsTestimonials, site } = useCMS();
+  const activeTestimonials = cmsTestimonials && cmsTestimonials.length > 0 ? cmsTestimonials : testimonialsData;
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
+
+  const safeIndex = activeIndex % activeTestimonials.length;
 
   useEffect(() => {
     if (isPaused) return;
     const timer = setInterval(() => {
       setDirection(1);
-      setActiveIndex((prev) => (prev + 1) % testimonialsData.length);
+      setActiveIndex((prev) => (prev + 1) % activeTestimonials.length);
     }, 5500);
     return () => clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, activeTestimonials.length]);
 
   const handlePrev = () => {
     setDirection(-1);
-    setActiveIndex((prev) => (prev - 1 + testimonialsData.length) % testimonialsData.length);
+    setActiveIndex((prev) => (prev - 1 + activeTestimonials.length) % activeTestimonials.length);
   };
 
   const handleNext = () => {
     setDirection(1);
-    setActiveIndex((prev) => (prev + 1) % testimonialsData.length);
+    setActiveIndex((prev) => (prev + 1) % activeTestimonials.length);
   };
 
   const handleSelectDot = (idx: number) => {
-    setDirection(idx > activeIndex ? 1 : -1);
+    setDirection(idx > safeIndex ? 1 : -1);
     setActiveIndex(idx);
   };
 
-  const currentItem = testimonialsData[activeIndex];
+  const currentItem = activeTestimonials[safeIndex];
 
   return (
     <section
@@ -105,10 +111,11 @@ export const Testimonials: React.FC = () => {
             <span>Industrial Partner Feedback</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#072d4b] dark:text-white tracking-tight">
-            Trusted by Foundries, Mills & Manufacturers
+            {site?.testimonialsHeader.heading || 'Trusted by Foundries, Mills & Manufacturers'}
           </h2>
           <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm mt-2.5">
-            Long-term B2B supply partnerships backed by assay accuracy, certified weighbridge dispatch, and reliable metal recovery.
+            {site?.testimonialsHeader.subheading ||
+              'Long-term B2B supply partnerships backed by assay accuracy, certified weighbridge dispatch, and reliable metal recovery.'}
           </p>
         </motion.div>
 
@@ -191,7 +198,7 @@ export const Testimonials: React.FC = () => {
                   </div>
 
                   <span className="text-xs font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase">
-                    0{activeIndex + 1} / 0{testimonialsData.length}
+                    {String(safeIndex + 1).padStart(2, '0')} / {String(activeTestimonials.length).padStart(2, '0')}
                   </span>
                 </div>
               </motion.div>
@@ -210,14 +217,14 @@ export const Testimonials: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-2">
-              {testimonialsData.map((t, idx) => (
+              {activeTestimonials.map((t, idx) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => handleSelectDot(idx)}
                   aria-label={`View testimonial ${idx + 1}`}
                   className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                    idx === activeIndex
+                    idx === safeIndex
                       ? 'w-8 bg-[var(--theme-primary)]'
                       : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400'
                   }`}

@@ -5,42 +5,46 @@ import { Products } from "../components/Products";
 import { FloatingActions } from "../components/FloatingActions";
 import { StatsBanner } from "../components/StatsBanner";
 import { PartnerWithUs, triggerProductInquiryPrefill } from "../components/PartnerWithUs";
-import {
-  productGrades,
-  ferrousGrades,
-  nonFerrousCopperGrades,
-  nonFerrousAluminiumGrades,
-} from "../data/productsData";
+import { useCMS } from "../context/CMSContext";
 
 export interface ProductsPageProps {
   onNavigate?: (section: string) => void;
 }
 
-const mainTabs = [
-  { id: "all", name: "All Metals", count: productGrades.length },
-  { id: "ferrous-scrap", name: "Ferrous Scrap", count: ferrousGrades.length },
-  {
-    id: "non-ferrous-scrap",
-    name: "Non-Ferrous Scrap",
-    count: nonFerrousCopperGrades.length + nonFerrousAluminiumGrades.length,
-  },
-];
-
-const nonFerrousSubTabs = [
-  {
-    id: "all-non-ferrous",
-    name: "All Non-Ferrous",
-    count: nonFerrousCopperGrades.length + nonFerrousAluminiumGrades.length,
-  },
-  { id: "copper", name: "Copper Scrap", count: nonFerrousCopperGrades.length },
-  {
-    id: "aluminium",
-    name: "Aluminium",
-    count: nonFerrousAluminiumGrades.length,
-  },
-];
-
 export const ProductsPage: React.FC<ProductsPageProps> = ({ onNavigate }) => {
+  const {
+    products: productGrades,
+    ferrousGrades,
+    nonFerrousCopperGrades,
+    nonFerrousAluminiumGrades,
+    site,
+  } = useCMS();
+  const productsHero = site?.pages?.products;
+
+  const mainTabs = [
+    { id: "all", name: "All Metals", count: productGrades.length },
+    { id: "ferrous-scrap", name: "Ferrous Scrap", count: ferrousGrades.length },
+    {
+      id: "non-ferrous-scrap",
+      name: "Non-Ferrous Scrap",
+      count: nonFerrousCopperGrades.length + nonFerrousAluminiumGrades.length,
+    },
+  ];
+
+  const nonFerrousSubTabs = [
+    {
+      id: "all-non-ferrous",
+      name: "All Non-Ferrous",
+      count: nonFerrousCopperGrades.length + nonFerrousAluminiumGrades.length,
+    },
+    { id: "copper", name: "Copper Scrap", count: nonFerrousCopperGrades.length },
+    {
+      id: "aluminium",
+      name: "Aluminium",
+      count: nonFerrousAluminiumGrades.length,
+    },
+  ];
+
   const [activeCategory, setActiveCategory] = useState("all");
   const [activeSubCategory, setActiveSubCategory] = useState("all-non-ferrous");
 
@@ -62,7 +66,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ onNavigate }) => {
       {/* 1. Products Page Hero Banner */}
       <section className="relative w-full h-[280px] sm:h-[340px] md:h-[400px] overflow-hidden flex items-center bg-[#072d4b] dark:bg-[#040c14]">
         <img
-          src="/copper-scrap-slider.png"
+          src={productsHero?.heroImage || '/copper-scrap-slider.png'}
           alt="Innovix Products Catalog"
           className="absolute inset-0 w-full h-full object-cover filter brightness-[0.4] dark:brightness-[0.25] contrast-[1.15]"
         />
@@ -76,16 +80,13 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({ onNavigate }) => {
             className="max-w-2xl"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-sm border border-sky-400/20">
-              <Sparkles className="w-3.5 h-3.5" /> Ferrous & Non-Ferrous Scrap
-              Divisions
+              <Sparkles className="w-3.5 h-3.5" /> {productsHero?.heroBadge || 'Ferrous & Non-Ferrous Scrap Divisions'}
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
-              Certified Metal Products & Scrap
+              {productsHero?.heroTitle || 'Certified Metal Products & Scrap'}
             </h1>
             <p className="text-gray-200 dark:text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              Explore our complete Ferrous Scrap (HMS 1, CRC & Cast Iron) and
-              Non-Ferrous Scrap (Copper Scrap & Aluminium) range verified to
-              ISRI standards.
+              {productsHero?.heroSubtitle || 'Explore our complete Ferrous Scrap (HMS 1, CRC & Cast Iron) and Non-Ferrous Scrap (Copper Scrap & Aluminium) range verified to ISRI standards.'}
             </p>
           </motion.div>
         </div>

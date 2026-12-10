@@ -24,3 +24,12 @@ branch_structure.json
 temp_auto_push.bat
 temp_interactive_push.bat
 config.bat
+
+# Python / Django / Wagtail CMS
+cms/.venv/
+cms/db.sqlite3
+cms/media/
+cms/staticfiles/
+__pycache__/
+*.py[cod]
+cms/.env

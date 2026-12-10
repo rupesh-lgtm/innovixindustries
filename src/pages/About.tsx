@@ -4,14 +4,18 @@ import { Award, Target, Eye, ShieldCheck, Users, Globe2 } from 'lucide-react';
 import { About } from '../components/About';
 import { StatsBanner } from '../components/StatsBanner';
 import { FloatingActions } from '../components/FloatingActions';
+import { useCMS } from '../context/CMSContext';
 
 export const AboutPage: React.FC = () => {
+  const { site } = useCMS();
+  const aboutPage = site?.pages?.about;
+
   return (
     <div className="w-full bg-white dark:bg-[#07131e] text-gray-900 dark:text-gray-100 select-none transition-colors duration-300">
       {/* 1. Dedicated About Hero Banner */}
       <section className="relative w-full h-[280px] sm:h-[340px] md:h-[380px] overflow-hidden flex items-center bg-[#072d4b] dark:bg-[#040c14]">
         <img
-          src="/recycle-slider.png"
+          src={aboutPage?.heroImage || '/recycle-slider.png'}
           alt="About Innovix Industries"
           className="absolute inset-0 w-full h-full object-cover filter brightness-[0.35] dark:brightness-[0.25] contrast-[1.15]"
         />
@@ -25,13 +29,13 @@ export const AboutPage: React.FC = () => {
             className="max-w-2xl"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-sm border border-rose-400/20">
-              <Award className="w-3.5 h-3.5" /> Innovix Legacy & Leadership
+              <Award className="w-3.5 h-3.5" /> {aboutPage?.heroBadge || 'Innovix Legacy & Leadership'}
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
-              About Innovix Industries
+              {aboutPage?.heroTitle || 'About Innovix Industries'}
             </h1>
             <p className="text-gray-200 dark:text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              Driving circular metal economy through ethical sourcing, cutting-edge metallurgical refining, and international scrap recycling compliance.
+              {aboutPage?.heroSubtitle || 'Driving circular metal economy through ethical sourcing, cutting-edge metallurgical refining, and international scrap recycling compliance.'}
             </p>
           </motion.div>
         </div>
@@ -59,9 +63,11 @@ export const AboutPage: React.FC = () => {
               <div className="w-12 h-12 rounded-2xl bg-[#b65862] text-white flex items-center justify-center mb-6 shadow-md shadow-rose-200 dark:shadow-none">
                 <Target className="w-6 h-6 stroke-[2]" />
               </div>
-              <h3 className="text-2xl font-extrabold text-[#072d4b] dark:text-white mb-4">Our Mission</h3>
+              <h3 className="text-2xl font-extrabold text-[#072d4b] dark:text-white mb-4">
+                {aboutPage?.missionTitle || 'Our Mission'}
+              </h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base leading-relaxed">
-                To transform non-ferrous and ferrous industrial scrap into high-purity recycled raw materials, lowering global environmental footprint while empowering modern manufacturing industries with dependable, cost-effective metal supply chains.
+                {aboutPage?.missionBody || 'To transform non-ferrous and ferrous industrial scrap into high-purity recycled raw materials, lowering global environmental footprint while empowering modern manufacturing industries with dependable, cost-effective metal supply chains.'}
               </p>
             </motion.div>
 
@@ -77,9 +83,11 @@ export const AboutPage: React.FC = () => {
               <div className="w-12 h-12 rounded-2xl bg-[#072d4b] text-white flex items-center justify-center mb-6 shadow-md shadow-blue-200 dark:shadow-none">
                 <Eye className="w-6 h-6 stroke-[2]" />
               </div>
-              <h3 className="text-2xl font-extrabold text-[#072d4b] dark:text-white mb-4">Our Vision</h3>
+              <h3 className="text-2xl font-extrabold text-[#072d4b] dark:text-white mb-4">
+                {aboutPage?.visionTitle || 'Our Vision'}
+              </h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base leading-relaxed">
-                To become the premier international benchmark in circular metallurgy, championing zero-waste sustainability, fair cross-border commerce, and technological precision across all secondary metal classifications.
+                {aboutPage?.visionBody || 'To become the premier international benchmark in circular metallurgy, championing zero-waste sustainability, fair cross-border commerce, and technological precision across all secondary metal classifications.'}
               </p>
             </motion.div>
           </div>

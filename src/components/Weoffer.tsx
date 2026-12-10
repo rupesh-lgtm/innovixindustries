@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
 
 interface OfferCard {
     id: number;
@@ -56,7 +57,10 @@ export interface WeofferProps {
 }
 
 export const Weoffer: React.FC<WeofferProps> = ({ onNavigate }) => {
-    const handleExplore = (slug?: string) => {
+    const { offers, site } = useCMS();
+    const activeOffers = offers && offers.length > 0 ? offers : offersData;
+
+    const handleExplore = (slug?: string | null) => {
         if (slug && onNavigate) {
             onNavigate(slug);
             return;
@@ -82,14 +86,14 @@ export const Weoffer: React.FC<WeofferProps> = ({ onNavigate }) => {
                     className="text-center mb-10 sm:mb-14"
                 >
                     <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#111827] dark:text-white tracking-tight">
-                        We are offering
+                        {site?.weoffer?.heading || 'We are offering'}
                     </h2>
                     <div className="w-16 h-1 bg-[#b65862] dark:bg-rose-500 mx-auto mt-2.5 rounded-full" />
                 </motion.div>
 
                 {/* 3x2 Grid Cards with 3D Depth */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-7 perspective-1000">
-                    {offersData.map((item, index) => {
+                    {activeOffers.map((item, index) => {
                         // Alternate directions:
                         // Row 1 (0, 1, 2): Left, Top, Right
                         // Row 2 (3, 4, 5): Left, Bottom, Right
