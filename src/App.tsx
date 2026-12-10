@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
+import { CMSProvider } from './context/CMSContext';
 import { Navbar } from './components/Navbar';
 import { Home } from './pages/Home';
 import { AboutPage as About } from './pages/About';
@@ -9,12 +10,145 @@ import { CareersPage as Careers } from './pages/Careers';
 import { ContactPage as Contact } from './pages/Contact';
 import { TermsPage as Terms } from './pages/Terms';
 import { PrivacyPolicyPage as PrivacyPolicy } from './pages/PrivacyPolicy';
+import { SustainabilityPage } from './pages/Sustainability';
+import { TestimonialsPage } from './pages/Testimonials';
 import { ProductDetailPage as ProductDetail, productCatalogRecord } from './pages/ProductDetailPage';
 import { Footer } from './components/Footer';
 import { OfficeDrawer } from './components/OfficeDrawer';
 import { QuickContactButtons } from './components/QuickContactButtons';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
-import { updateSEO, pageSEOMap, defaultSEO } from './utils/seo';
+import { updateSEO, pageSEOMap, defaultSEO, setPageStructuredData, absoluteUrl } from './utils/seo';
+import { useCMS } from './context/CMSContext';
+
+const PAGE_LABELS: Record<string, string> = {
+  about: 'About Us',
+  products: 'Products',
+  team: 'Our Team',
+  careers: 'Careers',
+  contact: 'Contact Us',
+  terms: 'Terms & Conditions',
+  privacy: 'Privacy Policy',
+  sustainability: 'Sustainability',
+  testimonials: 'Testimonials',
+};
+
+const SEOSync: React.FC<{ currentPage: string; selectedProductSlug: string }> = ({
+  currentPage,
+  selectedProductSlug,
+}) => {
+  const { seo, categories, products, contact } = useCMS();
+
+  useEffect(() => {
+    const siteUrl = (seo?.siteUrl || 'https://innovixindustries.com').replace(/\/$/, '');
+    const cmsPage = seo?.pages?.[currentPage];
+    const cmsDefault = seo?.default;
+    const fallback = pageSEOMap[currentPage] || defaultSEO;
+
+    const toConfig = (item: typeof cmsPage) => ({
+      title: item?.title || fallback.title,
+      description: item?.description || fallback.description,
+      keywords: item?.keywords || fallback.keywords,
+      canonical: item?.canonical || fallback.canonical,
+      ogImage: absoluteUrl(item?.ogImage || fallback.ogImage || seo?.defaultOgImage, siteUrl),
+      siteName: contact.companyLegalName || 'Innovix Industries',
+    });
+
+    if (currentPage === 'product-detail') {
+      const category = categories[selectedProductSlug];
+      const product = products?.find((p) => p.slug === selectedProductSlug);
+      const productName = category?.name || product?.name;
+      if (productName) {
+        const canonical = `${siteUrl}/products/${selectedProductSlug}`;
+        const image = absoluteUrl(category?.heroImage || product?.image, siteUrl);
+        updateSEO({
+          title: `${productName} - Specifications & Quote | ${contact.companyLegalName}`,
+          description: `High purity ${productName} - ${
+            category?.headline || product?.headline || ''
+          }. Purity: ${category?.purity || product?.purity || ''}. Standard ISRI classification with zero radiation guarantee.`,
+          keywords: `${productName}, ${category?.isriCode || product?.isriCode || ''}, metal scrap, recycled metal, ${contact.companyLegalName}`,
+          canonical,
+          ogImage: image,
+          type: 'product',
+          siteName: contact.companyLegalName || 'Innovix Industries',
+        });
+        setPageStructuredData({
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Product',
+              name: productName,
+              description: category?.fullDescription || product?.fullDescription || product?.headline,
+              image: [image],
+              sku: category?.isriCode || product?.isriCode,
+              category: category?.name || product?.subCategoryLabel,
+              brand: { '@type': 'Brand', name: contact.companyLegalName || 'Innovix Industries' },
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+                { '@type': 'ListItem', position: 2, name: 'Products', item: `${siteUrl}/products` },
+                { '@type': 'ListItem', position: 3, name: productName, item: canonical },
+              ],
+            },
+          ],
+        });
+        return;
+      }
+    }
+
+    updateSEO(toConfig(cmsPage || cmsDefault));
+
+    // Client-side page-level structured data (breadcrumbs + catalog listing).
+    // The global Organization/WebSite script (innovix-global-schema) is managed
+    // server-side and is intentionally left untouched here.
+    const pageGraph: Array<Record<string, unknown>> = [];
+
+    if (currentPage !== 'home') {
+      const item = cmsPage || cmsDefault;
+      const canonical = item?.canonical || `${siteUrl}/${currentPage}`;
+      pageGraph.push({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
+          { '@type': 'ListItem', position: 2, name: PAGE_LABELS[currentPage] || currentPage, item: canonical },
+        ],
+      });
+    }
+
+    if (currentPage === 'home' || currentPage === 'products') {
+      const entries = [
+        ...Object.values(categories || {}).map((c) => ({ name: c.name, url: `${siteUrl}/products/${c.slug}` })),
+        ...(products || []).map((p) => ({ name: p.name, url: `${siteUrl}/products/${p.slug}` })),
+      ];
+      const listItems = entries.map((entry, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: entry.name,
+        url: entry.url,
+      }));
+      if (listItems.length > 0) {
+        pageGraph.push({
+          '@type': 'ItemList',
+          name: 'Metal Scrap Products Catalog',
+          itemListElement: listItems,
+        });
+      }
+    }
+
+    if (pageGraph.length > 0) {
+      setPageStructuredData({
+        '@context': 'https://schema.org',
+        '@graph': pageGraph,
+      });
+    } else {
+      setPageStructuredData(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, selectedProductSlug, seo, categories, products, contact.companyLegalName]);
+
+  return null;
+};
 
 // Helper to resolve route slug from pathname
 const getInitialPageFromPath = (): { page: string; productSlug: string } => {
@@ -24,7 +158,7 @@ const getInitialPageFromPath = (): { page: string; productSlug: string } => {
   }
   if (path.startsWith('products/')) {
     const slug = path.replace('products/', '');
-    if (slug in productCatalogRecord) {
+    if (slug) {
       return { page: 'product-detail', productSlug: slug };
     }
     return { page: 'products', productSlug: 'ferrous-scrap' };
@@ -32,7 +166,7 @@ const getInitialPageFromPath = (): { page: string; productSlug: string } => {
   if (path in productCatalogRecord) {
     return { page: 'product-detail', productSlug: path };
   }
-  if (['about', 'products', 'team', 'careers', 'career', 'contact', 'terms', 'privacy'].includes(path)) {
+  if (['about', 'products', 'team', 'careers', 'career', 'contact', 'terms', 'privacy', 'sustainability', 'testimonials'].includes(path)) {
     return { page: path === 'career' ? 'careers' : path, productSlug: 'ferrous-scrap' };
   }
   if (path === 'terms-and-conditions') {
@@ -62,21 +196,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Dynamic SEO Title, Description and Canonical URL Sync
-  useEffect(() => {
-    if (currentPage === 'product-detail' && productCatalogRecord[selectedProductSlug]) {
-      const product = productCatalogRecord[selectedProductSlug];
-      updateSEO({
-        title: `${product.name} (${product.isriCode}) - Specifications & Quote | Innovix Industries`,
-        description: `High purity ${product.name} - ${product.headline}. Purity: ${product.purity}. Standard ISRI classification with zero radiation guarantee.`,
-        keywords: `${product.name}, ${product.isriCode}, metal scrap, recycled metal, Innovix Industries Noida`,
-        canonical: `https://innovixindustries.com/products/${selectedProductSlug}`,
-      });
-    } else {
-      const config = pageSEOMap[currentPage] || defaultSEO;
-      updateSEO(config);
-    }
-  }, [currentPage, selectedProductSlug]);
+  // Dynamic SEO Title, Description and Canonical URL Sync is handled by SEOSync inside CMSProvider.
 
   const handleNavigate = (section: string) => {
     // Normalize path by stripping leading slash
@@ -105,6 +225,14 @@ export const App: React.FC = () => {
     } else if (cleanSection === 'careers' || cleanSection === 'career') {
       setCurrentPage('careers');
       window.history.pushState({}, '', '/careers');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (cleanSection === 'sustainability') {
+      setCurrentPage('sustainability');
+      window.history.pushState({}, '', '/sustainability');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (cleanSection === 'testimonials') {
+      setCurrentPage('testimonials');
+      window.history.pushState({}, '', '/testimonials');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (cleanSection === 'contact') {
       setCurrentPage('contact');
@@ -139,6 +267,8 @@ export const App: React.FC = () => {
 
   return (
     <ThemeProvider>
+      <CMSProvider>
+      <SEOSync currentPage={currentPage} selectedProductSlug={selectedProductSlug} />
       <div className="min-h-screen flex flex-col bg-white dark:bg-[#07131e] text-gray-900 dark:text-gray-100 relative transition-colors duration-300">
         {/* Top Scroll Reading Progress Indicator */}
         <ScrollProgressBar />
@@ -160,6 +290,8 @@ export const App: React.FC = () => {
           )}
           {currentPage === 'team' && <Team />}
           {currentPage === 'careers' && <Careers />}
+          {currentPage === 'sustainability' && <SustainabilityPage />}
+          {currentPage === 'testimonials' && <TestimonialsPage />}
           {currentPage === 'contact' && <Contact />}
           {currentPage === 'terms' && <Terms />}
           {currentPage === 'privacy' && <PrivacyPolicy />}
@@ -177,6 +309,7 @@ export const App: React.FC = () => {
         {/* Footer */}
         <Footer onNavigate={handleNavigate} />
       </div>
+      </CMSProvider>
     </ThemeProvider>
   );
 };

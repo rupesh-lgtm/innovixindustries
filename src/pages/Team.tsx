@@ -1,13 +1,17 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Factory, Globe2, CheckCircle2, Sparkles } from "lucide-react";
+import { Factory, Globe2, CheckCircle2, Sparkles, Link2 } from "lucide-react";
 import { StatsBanner } from "../components/StatsBanner";
 import { FloatingActions } from "../components/FloatingActions";
 import { PartnerWithUs } from "../components/PartnerWithUs";
+import { useCMS } from "../context/CMSContext";
 
 interface Member {
   id: number;
   name: string;
+  role?: string;
+  photo?: string;
+  linkedinUrl?: string;
 }
 
 const members: Member[] = [
@@ -23,12 +27,16 @@ const members: Member[] = [
 ];
 
 export const TeamPage: React.FC = () => {
+  const { team, site } = useCMS();
+  const activeMembers = team && team.length > 0 ? team : members;
+  const teamPage = site?.pages?.team;
+
   return (
     <div className="w-full bg-white dark:bg-[#07131e] text-gray-900 dark:text-gray-100 select-none transition-colors duration-300">
       {/* 1. Team Hero Banner - Styled with Official Innovix Navy & Cyan */}
       <section className="relative w-full h-[260px] sm:h-[320px] md:h-[360px] overflow-hidden flex items-center bg-[#072d4b] dark:bg-[#040c14]">
         <img
-          src="/recycle-slider.png"
+          src={teamPage?.heroImage || '/recycle-slider.png'}
           alt="Our Team"
           className="absolute inset-0 w-full h-full object-cover filter brightness-[0.35] dark:brightness-[0.22] contrast-[1.15]"
         />
@@ -45,14 +53,13 @@ export const TeamPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--theme-primary)]/20 text-[var(--theme-primary-light)] text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-md border border-[var(--theme-primary)]/30 shadow-sm"
               style={{ color: "var(--theme-primary)" }}
             >
-              <Sparkles className="w-3.5 h-3.5" /> Innovix Leadership
+              <Sparkles className="w-3.5 h-3.5" /> {teamPage?.heroBadge || 'Innovix Leadership'}
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
-              Our Team
+              {teamPage?.heroTitle || 'Our Team'}
             </h1>
             <p className="text-gray-200 dark:text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              Distinguished professionals guiding Innovix Industries toward
-              sustainable circular growth and operational excellence.
+              {teamPage?.heroSubtitle || 'Distinguished professionals guiding Innovix Industries toward sustainable circular growth and operational excellence.'}
             </p>
           </motion.div>
         </div>
@@ -68,18 +75,17 @@ export const TeamPage: React.FC = () => {
 
         <div className="text-center max-w-2xl mx-auto mb-14 sm:mb-16 relative z-10">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#072d4b] dark:text-white tracking-tight">
-            Our Team
+            {teamPage?.sectionHeading || 'Our Team'}
           </h2>
           <div className="w-16 h-1 bg-[var(--theme-primary)] mx-auto mt-3 rounded-full" />
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-3 max-w-md mx-auto">
-            Steering circular metallurgy with integrity and global trade
-            capability.
+            {teamPage?.sectionSubheading || 'Steering circular metallurgy with integrity and global trade capability.'}
           </p>
         </div>
 
         {/* Clean, Symmetrical & Balanced Executive Name Cards Grid */}
         <div className="flex flex-wrap justify-center gap-6 sm:gap-7 max-w-6xl mx-auto relative z-10 perspective-1000">
-          {members.map((member, idx) => (
+          {activeMembers.map((member, idx) => (
             <motion.div
               key={member.id}
               initial={{ opacity: 0, y: 25 }}
@@ -103,11 +109,38 @@ export const TeamPage: React.FC = () => {
                 Core Member · {String(member.id).padStart(2, '0')}
               </span>
 
-              {/* Member Name */}
+              {/* Avatar / Executive Monogram */}
               <div className="my-2 flex flex-col items-center">
+                {member.photo ? (
+                  <img
+                    src={member.photo}
+                    alt={member.name}
+                    className="w-20 h-20 rounded-full object-cover mb-3 border-2 border-[var(--theme-primary)]/30 shadow-inner"
+                  />
+                ) : (
+                  <div className="w-20 h-20 rounded-full mb-3 bg-[var(--theme-primary)]/10 text-[var(--theme-primary)] border border-[var(--theme-primary)]/25 flex items-center justify-center text-xl font-black">
+                    {member.name.replace(/^CA\s+/i, '').split(' ').map((n) => n[0]).slice(0, 2).join('')}
+                  </div>
+                )}
                 <h3 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white group-hover:text-[var(--theme-primary)] transition-colors tracking-tight leading-snug">
                   {member.name}
                 </h3>
+                {member.role && (
+                  <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mt-1">
+                    {member.role}
+                  </p>
+                )}
+                {member.linkedinUrl && (
+                  <a
+                    href={member.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#0a66c2]/10 text-[#0a66c2] hover:bg-[#0a66c2] hover:text-white transition-colors"
+                    aria-label={`${member.name} on LinkedIn`}
+                  >
+                    <Link2 className="w-4 h-4" />
+                  </a>
+                )}
               </div>
 
               {/* Bottom Subtle Pill Accent */}

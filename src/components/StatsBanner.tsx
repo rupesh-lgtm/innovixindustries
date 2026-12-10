@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, useInView, type Variants } from 'framer-motion';
+import { useCMS } from '../context/CMSContext';
 
 interface StatItem {
   value: string;
@@ -66,6 +67,8 @@ const AnimatedCounter: React.FC<{ target: number; suffix: string; inView: boolea
 };
 
 export const StatsBanner: React.FC = () => {
+  const { site } = useCMS();
+  const activeStats = site?.stats && site.stats.length > 0 ? site.stats : stats;
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-20px" });
 
@@ -104,7 +107,7 @@ export const StatsBanner: React.FC = () => {
           animate={isInView ? "visible" : "hidden"}
           className="grid grid-cols-2 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-white/20 gap-x-2 gap-y-2 md:gap-y-0"
         >
-          {stats.map((stat, idx) => (
+          {activeStats.map((stat, idx) => (
             <motion.div 
               key={idx} 
               variants={itemVariants}

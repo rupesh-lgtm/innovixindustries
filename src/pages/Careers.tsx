@@ -12,36 +12,53 @@ import {
   Briefcase,
   Mail,
   Phone,
-  MapPin
+  MapPin,
+  Award,
+  Factory,
+  Leaf,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { StatsBanner } from '../components/StatsBanner';
 import { FloatingActions } from '../components/FloatingActions';
+import { useCMS } from '../context/CMSContext';
 
-const culturePerks = [
+const PERK_ICONS: Record<string, LucideIcon> = {
+  TrendingUp,
+  Globe2,
+  ShieldCheck,
+  HeartHandshake,
+  Sparkles,
+  Briefcase,
+  Award,
+  Factory,
+  Leaf,
+};
+
+const fallbackCulturePerks = [
   {
-    icon: TrendingUp,
+    iconName: 'TrendingUp',
     title: 'High-Growth Trajectory',
-    desc: 'Be part of India’s rapidly growing circular economy and secondary metal processing with fast-track merit-based advancement.',
+    description: 'Be part of India’s rapidly growing circular economy and secondary metal processing with fast-track merit-based advancement.',
   },
   {
-    icon: Globe2,
+    iconName: 'Globe2',
     title: 'Global Trade Exposure',
-    desc: 'Gain direct hands-on experience in cross-border commodity trade, maritime shipping, and international secondary scrap brokerage.',
+    description: 'Gain direct hands-on experience in cross-border commodity trade, maritime shipping, and international secondary scrap brokerage.',
   },
   {
-    icon: ShieldCheck,
+    iconName: 'ShieldCheck',
     title: 'Integrity First Culture',
-    desc: 'Work in an environment anchored in physical inspection standards, spectroscopic assays, and ethical long-term client relationships.',
+    description: 'Work in an environment anchored in physical inspection standards, spectroscopic assays, and ethical long-term client relationships.',
   },
   {
-    icon: HeartHandshake,
+    iconName: 'HeartHandshake',
     title: 'Competitive Rewards',
-    desc: 'Attractive compensation packages, performance-linked trading incentives, and collaborative leadership guidance.',
+    description: 'Attractive compensation packages, performance-linked trading incentives, and collaborative leadership guidance.',
   },
 ];
 
-const functionalAreas = [
+const fallbackFunctionalAreas = [
   'Scrap Trading & Commodity Sourcing',
   'Secondary Metallurgy & Quality Inspection',
   'Maritime Shipping & Customs Logistics',
@@ -53,7 +70,21 @@ const functionalAreas = [
 ];
 
 export const CareersPage: React.FC = () => {
+  const { site, contact, careerPerks, careerAreas } = useCMS();
+  const careersHero = site?.pages?.careers;
+  const culturePerks = careerPerks?.length ? careerPerks : fallbackCulturePerks;
+  const functionalAreas = careerAreas?.length ? careerAreas : fallbackFunctionalAreas;
+  const hrEmail = careersHero?.hrEmail || contact.supportEmail;
+  const cultureKicker = careersHero?.cultureKicker || 'Life At Innovix';
+  const cultureHeading = careersHero?.cultureHeading || 'Why Grow With Us';
+  const formKicker = careersHero?.formKicker || 'Direct Candidate Desk';
+  const formHeading = careersHero?.formHeading || 'Apply For a Job or Inquire';
+  const formIntro =
+    careersHero?.formIntro ||
+    'Whether you wish to apply for an active career opportunity or ask questions about roles at Innovix, please fill out your details below.';
   const [submitted, setSubmitted] = useState<boolean>(false);
+  const [submittedMsg, setSubmittedMsg] = useState<string>('');
+  const [submitting, setSubmitting] = useState<boolean>(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -66,9 +97,56 @@ export const CareersPage: React.FC = () => {
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
+
+    const isQuestion = formData.inquiryType === 'ask';
+
+    try {
+      const apiBase = import.meta.env.VITE_CMS_API_BASE || '';
+      const response = await fetch(`${apiBase}/api/careers/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const payload = await response.json().catch(() => null);
+      if (response.ok && payload?.ok) {
+        setSubmitted(true);
+        setSubmittedMsg(
+          payload.emailSent
+            ? 'Submitted in Wagtail CMS and dispatched via SMTP!'
+            : 'Submitted and saved inside Wagtail CMS!'
+        );
+        confetti({
+          particleCount: 85,
+          spread: 75,
+          origin: { y: 0.65 },
+          colors: ['#0284c7', '#072d4b', '#10b981', '#f59e0b'],
+        });
+        setSubmitting(false);
+        setTimeout(() => {
+          setSubmitted(false);
+          setFormData({
+            name: '',
+            email: '',
+            phone: '',
+            areaOfInterest: '',
+            experience: '',
+            location: '',
+            linkedin: '',
+            inquiryType: 'apply',
+            message: '',
+          });
+        }, 6000);
+        return;
+      }
+    } catch {
+      // Fallback mailto when backend server is not running
+    }
+
     setSubmitted(true);
+    setSubmittedMsg('Prepared for dispatch to HR.');
     confetti({
       particleCount: 85,
       spread: 75,
@@ -76,7 +154,6 @@ export const CareersPage: React.FC = () => {
       colors: ['#0284c7', '#072d4b', '#10b981', '#f59e0b'],
     });
 
-    const isQuestion = formData.inquiryType === 'ask';
     const subjectPrefix = isQuestion ? 'Career Inquiry & Question' : 'Job Application';
     const subject = encodeURIComponent(`${subjectPrefix}: ${formData.areaOfInterest || 'General'} - ${formData.name}`);
     
@@ -100,9 +177,8 @@ export const CareersPage: React.FC = () => {
       `Timestamp: ${new Date().toLocaleString()}`,
     ].join('\n');
 
-    const mailtoUrl = `mailto:megha.chopra@innovixtechnology.com?subject=${subject}&body=${encodeURIComponent(emailBody)}`;
+    const mailtoUrl = `mailto:${hrEmail}?subject=${subject}&body=${encodeURIComponent(emailBody)}`;
     
-    // Trigger pre-filled email to megha.chopra@innovixtechnology.com
     const link = document.createElement('a');
     link.href = mailtoUrl;
     link.target = '_blank';
@@ -110,6 +186,7 @@ export const CareersPage: React.FC = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setSubmitting(false);
 
     setTimeout(() => {
       setSubmitted(false);
@@ -133,7 +210,7 @@ export const CareersPage: React.FC = () => {
       {/* 1. Hero Banner */}
       <section className="relative w-full h-[280px] sm:h-[340px] md:h-[400px] overflow-hidden flex items-center bg-[#072d4b] dark:bg-[#040c14]">
         <img
-          src="/foundries-smelters.jpg"
+          src={careersHero?.heroImage || '/foundries-smelters.jpg'}
           alt="Careers at Innovix Industries"
           className="absolute inset-0 w-full h-full object-cover filter brightness-[0.32] dark:brightness-[0.22] contrast-[1.15]"
         />
@@ -150,13 +227,13 @@ export const CareersPage: React.FC = () => {
               className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--theme-primary)]/20 text-xs font-semibold uppercase tracking-wider mb-3 backdrop-blur-md border border-[var(--theme-primary)]/30 shadow-sm"
               style={{ color: 'var(--theme-primary)' }}
             >
-              <Sparkles className="w-3.5 h-3.5" /> Career & Talent Portal
+              <Sparkles className="w-3.5 h-3.5" /> {careersHero?.heroBadge || 'Career & Talent Portal'}
             </div>
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight mb-3">
-              Build Your Career with Innovix Industries
+              {careersHero?.heroTitle || 'Build Your Career with Innovix Industries'}
             </h1>
             <p className="text-gray-200 dark:text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl">
-              We welcome skilled professionals, energetic graduates, and industry specialists to explore opportunities and shape the circular metallurgy sector with us.
+              {careersHero?.heroSubtitle || 'We welcome skilled professionals, energetic graduates, and industry specialists to explore opportunities and shape the circular metallurgy sector with us.'}
             </p>
           </motion.div>
         </div>
@@ -169,17 +246,17 @@ export const CareersPage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
         <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
           <span className="text-xs font-bold uppercase tracking-widest text-[var(--theme-primary)]">
-            Life At Innovix
+            {cultureKicker}
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#072d4b] dark:text-white tracking-tight mt-1">
-            Why Grow With Us
+            {cultureHeading}
           </h2>
           <div className="w-16 h-1 bg-[var(--theme-primary)] mx-auto mt-3 rounded-full" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 perspective-1000">
           {culturePerks.map((perk, idx) => {
-            const Icon = perk.icon;
+            const Icon = PERK_ICONS[perk.iconName] || Sparkles;
             return (
               <motion.div
                 key={idx}
@@ -198,7 +275,7 @@ export const CareersPage: React.FC = () => {
                     {perk.title}
                   </h3>
                   <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {perk.desc}
+                    {perk.description}
                   </p>
                 </div>
               </motion.div>
@@ -216,13 +293,13 @@ export const CareersPage: React.FC = () => {
             {/* Header */}
             <div className="text-center max-w-xl mx-auto mb-8 sm:mb-10">
               <span className="text-xs font-bold uppercase tracking-widest text-[var(--theme-primary)]">
-                Direct Candidate Desk
+                {formKicker}
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-[#072d4b] dark:text-white mt-1">
-                Apply For a Job or Inquire
+                {formHeading}
               </h2>
               <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">
-                Whether you wish to apply for an active career opportunity or ask questions about roles at Innovix, please fill out your details below.
+                {formIntro}
               </p>
 
               {/* Inquiry Type Toggle Pills */}
@@ -262,7 +339,7 @@ export const CareersPage: React.FC = () => {
               >
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>
-                  Thank you! Your details have been submitted and routed to <strong>megha.chopra@innovixtechnology.com</strong>. Our HR & recruitment team will connect with you shortly.
+                  {submittedMsg || 'Thank you! Your details have been submitted to our HR & recruitment desk.'}
                 </span>
               </motion.div>
             )}
@@ -402,11 +479,14 @@ export const CareersPage: React.FC = () => {
               <div className="pt-2">
                 <button
                   type="submit"
-                  className="w-full py-4 rounded-2xl bg-[var(--theme-primary)] text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg hover:shadow-xl hover:opacity-95 transition-all cursor-pointer btn-3d"
+                  disabled={submitting}
+                  className="w-full py-4 rounded-2xl bg-[var(--theme-primary)] text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg hover:shadow-xl hover:opacity-95 disabled:opacity-60 transition-all cursor-pointer btn-3d"
                 >
                   <Send className="w-5 h-5" />
                   <span>
-                    {formData.inquiryType === 'ask'
+                    {submitting
+                      ? 'Submitting...'
+                      : formData.inquiryType === 'ask'
                       ? 'Submit Career Question / Inquiry'
                       : 'Submit Candidate Application'}
                   </span>
@@ -418,10 +498,10 @@ export const CareersPage: React.FC = () => {
             <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-gray-500 dark:text-gray-400">
               <span>Have immediate questions? Reach our recruitment team directly at{' '}</span>
               <a
-                href="mailto:megha.chopra@innovixtechnology.com"
+                href={`mailto:${hrEmail}`}
                 className="font-bold text-[var(--theme-primary)] hover:underline inline-flex items-center gap-1"
               >
-                <Mail className="w-3.5 h-3.5 inline" /> megha.chopra@innovixtechnology.com
+                <Mail className="w-3.5 h-3.5 inline" /> {hrEmail}
               </a>
             </div>
 
@@ -438,8 +518,8 @@ export const CareersPage: React.FC = () => {
             </div>
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Email Talent Desk</h4>
-              <a href="mailto:megha.chopra@innovixtechnology.com" className="text-xs sm:text-sm font-bold text-gray-800 dark:text-white hover:text-[var(--theme-primary)] transition-colors">
-                megha.chopra@innovixtechnology.com
+              <a href={`mailto:${hrEmail}`} className="text-xs sm:text-sm font-bold text-gray-800 dark:text-white hover:text-[var(--theme-primary)] transition-colors">
+                {hrEmail}
               </a>
             </div>
           </div>
@@ -450,8 +530,8 @@ export const CareersPage: React.FC = () => {
             </div>
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Phone Support</h4>
-              <a href="tel:01204977413" className="text-xs sm:text-sm font-bold text-gray-800 dark:text-white hover:text-emerald-600 transition-colors">
-                01204977413
+              <a href={`tel:${contact.directPhone}`} className="text-xs sm:text-sm font-bold text-gray-800 dark:text-white hover:text-emerald-600 transition-colors">
+                {contact.directPhone}
               </a>
             </div>
           </div>
@@ -463,7 +543,7 @@ export const CareersPage: React.FC = () => {
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Corporate HQ</h4>
               <p className="text-xs font-semibold text-gray-800 dark:text-white">
-                C-35, 1st Floor, Sector-6, Noida 201301
+                {contact.officeAddress}
               </p>
             </div>
           </div>

@@ -1,27 +1,38 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Recycle, Globe, Factory, Leaf, ArrowRight } from 'lucide-react';
+import { Recycle, Globe, Factory, Leaf, ArrowRight, ShieldCheck, Award } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
+
+const FEATURE_ICONS: Record<string, LucideIcon> = {
+  Recycle,
+  Globe,
+  Factory,
+  Leaf,
+  ShieldCheck,
+  Award,
+};
 
 const featureCards = [
   {
     id: 1,
     title: 'Recycling Focus',
-    icon: Recycle,
+    iconName: 'Recycle',
   },
   {
     id: 2,
     title: 'Global Trade',
-    icon: Globe,
+    iconName: 'Globe',
   },
   {
     id: 3,
     title: 'Industrial Supply',
-    icon: Factory,
+    iconName: 'Factory',
   },
   {
     id: 4,
     title: 'Sustainable Solutions',
-    icon: Leaf,
+    iconName: 'Leaf',
   },
 ];
 
@@ -30,6 +41,9 @@ interface AboutProps {
 }
 
 export const About: React.FC<AboutProps> = ({ onNavigate }) => {
+  const { site, aboutFeatures } = useCMS();
+  const cards = aboutFeatures?.length ? aboutFeatures : featureCards;
+
   const handleLearnMore = () => {
     if (onNavigate) {
       onNavigate('about');
@@ -58,23 +72,30 @@ export const About: React.FC<AboutProps> = ({ onNavigate }) => {
               transition={{ duration: 0.35, delay: 0.05, ease: 'easeOut' }}
               className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#b65862] dark:text-rose-400 tracking-tight"
             >
-              About Company
+              {site?.about.heading || 'About Company'}
             </motion.h2>
 
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-50px' }}
-              transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
-              className="space-y-3 text-gray-600 dark:text-gray-300 text-xs sm:text-sm md:text-[14.5px] leading-relaxed text-justify sm:text-left font-normal"
-            >
-              <p>
-                <strong>Innovix Industries Pvt. Ltd.</strong> is a premier global provider of high-purity metal scrap trading, specialized containerized import/export, and advanced sustainable recycling solutions. We specialize in induction and arc furnace feedstock, including heavy melting steel (HMS 1 & 2), Millberry copper wire, electrical conductor aluminium, and certified brass alloys.
-              </p>
-              <p>
-                With state-of-the-art sorting yards and rigorous spectrometer assay testing, our experienced team ensures zero radioactive contamination, exact weighbridge calibration, and compliant maritime logistics worldwide.
-              </p>
-            </motion.div>
+            {site?.about.bodyHtml ? (
+              <div
+                className="space-y-3 text-gray-600 dark:text-gray-300 text-xs sm:text-sm md:text-[14.5px] leading-relaxed text-justify sm:text-left font-normal"
+                dangerouslySetInnerHTML={{ __html: site.about.bodyHtml }}
+              />
+            ) : (
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-50px' }}
+                transition={{ duration: 0.4, delay: 0.15, ease: 'easeOut' }}
+                className="space-y-3 text-gray-600 dark:text-gray-300 text-xs sm:text-sm md:text-[14.5px] leading-relaxed text-justify sm:text-left font-normal"
+              >
+                <p>
+                  <strong>Innovix Industries Pvt. Ltd.</strong> is a premier global provider of high-purity metal scrap trading, specialized containerized import/export, and advanced sustainable recycling solutions. We specialize in induction and arc furnace feedstock, including heavy melting steel (HMS 1 & 2), Millberry copper wire, electrical conductor aluminium, and certified brass alloys.
+                </p>
+                <p>
+                  With state-of-the-art sorting yards and rigorous spectrometer assay testing, our experienced team ensures zero radioactive contamination, exact weighbridge calibration, and compliant maritime logistics worldwide.
+                </p>
+              </motion.div>
+            )}
 
             {/* Quick Credibility Stats Pills */}
             <div className="flex flex-wrap gap-2.5 pt-1">
@@ -121,8 +142,8 @@ export const About: React.FC<AboutProps> = ({ onNavigate }) => {
             className="lg:col-span-5 perspective-1000"
           >
             <div className="grid grid-cols-2 gap-4 sm:gap-5">
-              {featureCards.map((card, index) => {
-                const IconComponent = card.icon;
+              {cards.map((card, index) => {
+                const IconComponent = FEATURE_ICONS[card.iconName] || Recycle;
                 return (
                   <motion.div
                     key={card.id}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Leaf, Recycle, ShieldCheck, Zap, Globe2, ArrowUpRight } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
 
 interface SustainabilityPillar {
   icon: React.FC<{ className?: string }>;
@@ -40,7 +41,35 @@ const pillars: SustainabilityPillar[] = [
   },
 ];
 
+const ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+  Zap,
+  Leaf,
+  Recycle,
+  ShieldCheck,
+  Globe2,
+};
+
 export const Sustainability: React.FC = () => {
+  const { site } = useCMS();
+  const cmsSust = site?.sustainability;
+  const activeMetrics =
+    cmsSust?.metrics && cmsSust.metrics.length > 0
+      ? cmsSust.metrics
+      : [
+          { value: '95%', label: 'Less Energy vs. Virgin Aluminium' },
+          { value: '85%', label: 'CO2 Emission Reduction' },
+          { value: '100%', label: 'Recyclable Metal Circularity' },
+        ];
+  const activePillars =
+    cmsSust?.pillars && cmsSust.pillars.length > 0
+      ? cmsSust.pillars.map((p) => ({
+          icon: ICON_MAP[p.iconName] || Leaf,
+          title: p.title,
+          metric: p.metric,
+          description: p.description,
+        }))
+      : pillars;
+
   return (
     <section
       id="sustainability"
@@ -62,42 +91,42 @@ export const Sustainability: React.FC = () => {
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider border border-emerald-200/70 dark:border-emerald-800/60">
               <Leaf className="w-3.5 h-3.5" />
-              <span>Sustainability & Circular Metallurgy</span>
+              <span>{cmsSust?.badge || 'Sustainability & Circular Metallurgy'}</span>
             </div>
 
             <h2 className="text-3xl sm:text-4xl md:text-[40px] font-extrabold text-[#072d4b] dark:text-white tracking-tight leading-tight">
-              Powering Cleaner Industries Through Closed-Loop Metal Recycling
+              {cmsSust?.heading || 'Powering Cleaner Industries Through Closed-Loop Metal Recycling'}
             </h2>
 
             <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base leading-relaxed">
-              At <span className="font-semibold text-[#072d4b] dark:text-white">Innovix Industries</span>, sustainability is built into every tonne we grade and ship. By returning clean copper, aluminium, HMS 1 heavy metals, CRC stampings, and cast iron scrap back into modern foundries, we safeguard finite mineral reserves while cutting industrial energy demand.
+              {cmsSust?.description ||
+                'At Innovix Industries, sustainability is built into every tonne we grade and ship. By returning clean copper, aluminium, HMS 1 heavy metals, CRC stampings, and cast iron scrap back into modern foundries, we safeguard finite mineral reserves while cutting industrial energy demand.'}
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#091724] border border-slate-200/80 dark:border-slate-800">
-                <span className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 block">
-                  95%
-                </span>
-                <span className="text-[11px] sm:text-xs font-semibold text-gray-600 dark:text-gray-400 mt-1 block">
-                  Less Energy vs. Virgin Aluminium
-                </span>
-              </div>
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#091724] border border-slate-200/80 dark:border-slate-800">
-                <span className="text-2xl sm:text-3xl font-black text-[var(--theme-primary)] block">
-                  85%
-                </span>
-                <span className="text-[11px] sm:text-xs font-semibold text-gray-600 dark:text-gray-400 mt-1 block">
-                  CO2 Emission Reduction
-                </span>
-              </div>
-              <div className="col-span-2 sm:col-span-1 p-4 rounded-2xl bg-slate-50 dark:bg-[#091724] border border-slate-200/80 dark:border-slate-800">
-                <span className="text-2xl sm:text-3xl font-black text-[#072d4b] dark:text-white block">
-                  100%
-                </span>
-                <span className="text-[11px] sm:text-xs font-semibold text-gray-600 dark:text-gray-400 mt-1 block">
-                  Recyclable Metal Circularity
-                </span>
-              </div>
+              {activeMetrics.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`${
+                    idx === 2 ? 'col-span-2 sm:col-span-1 ' : ''
+                  }p-4 rounded-2xl bg-slate-50 dark:bg-[#091724] border border-slate-200/80 dark:border-slate-800`}
+                >
+                  <span
+                    className={`text-2xl sm:text-3xl font-black block ${
+                      idx === 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : idx === 1
+                        ? 'text-[var(--theme-primary)]'
+                        : 'text-[#072d4b] dark:text-white'
+                    }`}
+                  >
+                    {m.value}
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-semibold text-gray-600 dark:text-gray-400 mt-1 block">
+                    {m.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </motion.div>
 
@@ -110,7 +139,7 @@ export const Sustainability: React.FC = () => {
           >
             <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-800 h-72 sm:h-96 group">
               <img
-                src="/non-ferrous-scrap-slider.png"
+                src={cmsSust?.image || '/non-ferrous-scrap-slider.png'}
                 alt="Sustainable Circular Metal Recycling Facility"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
               />
@@ -144,7 +173,7 @@ export const Sustainability: React.FC = () => {
 
         {/* Bottom 4 Sustainability Pillar Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 perspective-1000">
-          {pillars.map((item, idx) => {
+          {activePillars.map((item, idx) => {
             const Icon = item.icon;
             return (
               <motion.div

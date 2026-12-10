@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Minus } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
 
 interface AccordionItem {
   id: number;
@@ -78,6 +79,10 @@ const accordionData: AccordionItem[] = [
 ];
 
 export const WhyChoose: React.FC = () => {
+  const { whyChoose, site } = useCMS();
+  const activeItems = whyChoose && whyChoose.length > 0 ? whyChoose : accordionData;
+  const headerImage = site?.whyChooseHeader?.image || '/scrap-metal-handling.jpg';
+  const headerHeading = site?.whyChooseHeader?.heading || 'Why choose Innovix to handle your scrap metal ?';
   // Default open 1st item (or null)
   const [openId, setOpenId] = useState<number | null>(1);
   // Show initially 5 items, increment by 2 on Read More
@@ -88,7 +93,7 @@ export const WhyChoose: React.FC = () => {
   };
 
   const handleShowMore = () => {
-    setVisibleCount((prev) => Math.min(prev + 2, accordionData.length));
+    setVisibleCount((prev) => Math.min(prev + 2, activeItems.length));
   };
 
   return (
@@ -109,7 +114,7 @@ export const WhyChoose: React.FC = () => {
           >
             <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#091724] group card-3d">
               <img
-                src="/scrap-metal-handling.jpg"
+                src={headerImage}
                 alt="Industrial Scrap Yard & Heavy Crane Operations"
                 className="w-full h-80 sm:h-96 md:h-[480px] object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
               />
@@ -128,14 +133,14 @@ export const WhyChoose: React.FC = () => {
             {/* Title matching screenshot with Innovix branding */}
             <div>
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-[#111827] dark:text-white tracking-tight leading-tight">
-                Why choose Innovix to handle your scrap metal ?
+                {headerHeading}
               </h2>
               <div className="w-14 h-1 bg-[#b65862] dark:bg-rose-500 mt-3 rounded-full" />
             </div>
 
             {/* Accordion Table-Style Card List with 3D Depth */}
             <div className="border border-slate-300/80 dark:border-slate-800 rounded-2xl bg-white dark:bg-[#091724] shadow-xl divide-y divide-slate-200 dark:divide-slate-800/80 overflow-hidden card-3d">
-              {accordionData.slice(0, visibleCount).map((item) => {
+              {activeItems.slice(0, visibleCount).map((item) => {
                 const isOpen = openId === item.id;
                 return (
                   <div key={item.id} className="transition-colors">
@@ -185,7 +190,7 @@ export const WhyChoose: React.FC = () => {
             </div>
 
             {/* Read More Button (loads 2 more at a time) */}
-            {visibleCount < accordionData.length && (
+            {visibleCount < activeItems.length && (
               <div className="pt-2 flex justify-start">
                 <button
                   type="button"

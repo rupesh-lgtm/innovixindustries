@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useCMS } from '../context/CMSContext';
 
 interface ServiceItem {
   id: number;
@@ -66,6 +67,8 @@ const services: ServiceItem[] = [
 
 export const FloatingActions: React.FC = () => {
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const { services: cmsServices } = useCMS();
+  const activeServices = cmsServices && cmsServices.length > 0 ? cmsServices : services;
 
   const scroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
@@ -136,7 +139,7 @@ export const FloatingActions: React.FC = () => {
             className="flex space-x-6 overflow-x-auto scrollbar-hide py-2 px-2 cursor-grab active:cursor-grabbing scroll-smooth"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
-            {services.map((item, idx) => (
+            {activeServices.map((item, idx) => (
               <motion.div
                 key={idx}
                 whileHover={{ y: -6, scale: 1.025 }}

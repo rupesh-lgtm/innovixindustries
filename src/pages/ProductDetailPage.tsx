@@ -20,11 +20,9 @@ import {
 } from "../components/PartnerWithUs";
 import {
   productGrades,
-  ferrousGrades,
-  nonFerrousCopperGrades,
-  nonFerrousAluminiumGrades,
   type ProductGradeItem,
 } from "../data/productsData";
+import { useCMS } from "../context/CMSContext";
 
 export interface ProductPageData {
   slug: string;
@@ -272,8 +270,53 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   slug,
   onNavigate,
 }) => {
+  const {
+    products: cmsProducts,
+    categories: cmsCategories,
+    ferrousGrades,
+    nonFerrousCopperGrades,
+    nonFerrousAluminiumGrades,
+  } = useCMS();
+
+  const liveRecord: Record<string, ProductPageData> = {
+    ...productCatalogRecord,
+    ...(cmsCategories["ferrous-scrap"]
+      ? {
+          "ferrous-scrap": { ...cmsCategories["ferrous-scrap"], isCategory: true },
+        }
+      : {}),
+    ...(cmsCategories["non-ferrous-scrap"]
+      ? {
+          "non-ferrous-scrap": { ...cmsCategories["non-ferrous-scrap"], isCategory: true },
+        }
+      : {}),
+    ...Object.fromEntries(
+      cmsProducts.map((g) => [
+        g.slug,
+        {
+          slug: g.slug,
+          name: g.name,
+          isCategory: false,
+          parentCategorySlug: g.mainCategory,
+          parentCategoryName: g.mainCategoryLabel,
+          subCategoryName: g.subCategoryLabel,
+          isriCode: g.isriCode,
+          badge: g.badge,
+          heroImage: g.image,
+          heroSubtitle: g.subCategoryLabel,
+          purity: g.purity,
+          headline: g.headline,
+          fullDescription: g.fullDescription,
+          specifications: g.specifications,
+          applications: g.applications,
+          galleryImages: g.galleryImages,
+        },
+      ])
+    ),
+  };
+
   const product =
-    productCatalogRecord[slug] || productCatalogRecord["ferrous-scrap"];
+    liveRecord[slug] || liveRecord["ferrous-scrap"];
 
   const scrollToContact = () => {
     triggerProductInquiryPrefill({

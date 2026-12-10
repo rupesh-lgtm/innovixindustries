@@ -1,13 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ArrowRight, Layers, MessageSquarePlus } from 'lucide-react';
+import { type ProductGradeItem } from '../data/productsData';
 import { triggerProductInquiryPrefill } from './PartnerWithUs';
-import {
-  ferrousGrades,
-  nonFerrousCopperGrades,
-  nonFerrousAluminiumGrades,
-  type ProductGradeItem,
-} from '../data/productsData';
+import { useCMS } from '../context/CMSContext';
 
 interface ProductSectionBlock {
   id: number;
@@ -18,39 +14,6 @@ interface ProductSectionBlock {
   grades: ProductGradeItem[];
   imageOnRight: boolean;
 }
-
-const productSectionsData: ProductSectionBlock[] = [
-  {
-    id: 1,
-    categoryLabel: 'Ferrous Section',
-    sectionSlug: 'ferrous-scrap',
-    title: 'Ferrous Heavy Metals — HMS 1, CRC / End-Cutting & Cast Iron Scrap',
-    description:
-      'Our Ferrous Scrap division supplies furnace-ready HMS 1 Heavy Metals (6mm+ structural beams and plate), low-carbon CRC & End-Cutting Scrap stampings, and broken Cast Iron Foundry Scrap. Strictly radiation-screened and sheared to uniform induction and electric arc furnace dimensions.',
-    grades: ferrousGrades,
-    imageOnRight: true,
-  },
-  {
-    id: 2,
-    categoryLabel: 'Non-Ferrous Section · Copper Scrap',
-    sectionSlug: 'non-ferrous-scrap',
-    title: 'Copper Scrap Solutions — Wire, Refined Ingot, Armature, Tally & AC Pipe',
-    description:
-      'Under our Non-Ferrous Copper Scrap division, we supply high-conductivity Copper Wire, fire-refined Copper Ingots, Copper Armature Scrap, Copper Tally, and clean AC Pipe tubing. Every lot undergoes rigorous optical spectrometry (OES) and magnetic separation to guarantee clean recovery and reliable melt yield for continuous rod mills, foundries, and industrial refiners.',
-    grades: nonFerrousCopperGrades,
-    imageOnRight: false,
-  },
-  {
-    id: 3,
-    categoryLabel: 'Non-Ferrous Section · Aluminium',
-    sectionSlug: 'non-ferrous-scrap',
-    title: 'Aluminium Solutions — Alloy Ingot, 6063 Extrusion, Tense, Wire & Purja',
-    description:
-      'Our Non-Ferrous Aluminium division delivers precision-sorted Alloy Ingots, Extrusion Scrap (6063), Cast Scrap (Tense), Wire & Cable Scrap, de-oiled Turning & Borings, and clean Aluminium Purja. Engineered for automotive die-casting, architectural billet remelting, and steel deoxidation with dependable alloy consistency.',
-    grades: nonFerrousAluminiumGrades,
-    imageOnRight: true,
-  },
-];
 
 // Interactive Nested Image Slider synced with grade pills
 const ProductImageSlider: React.FC<{
@@ -290,6 +253,66 @@ export interface ProductsComponentProps {
 }
 
 export const Products: React.FC<ProductsComponentProps> = ({ onNavigate }) => {
+  const {
+    ferrousGrades,
+    nonFerrousCopperGrades,
+    nonFerrousAluminiumGrades,
+    site,
+    productSections,
+  } = useCMS();
+
+  const gradesForSubCategory = (subCategory: string): ProductGradeItem[] => {
+    if (subCategory === 'ferrous') return ferrousGrades;
+    if (subCategory === 'copper') return nonFerrousCopperGrades;
+    if (subCategory === 'aluminium') return nonFerrousAluminiumGrades;
+    return [...ferrousGrades, ...nonFerrousCopperGrades, ...nonFerrousAluminiumGrades];
+  };
+
+  const fallbackSections: ProductSectionBlock[] = [
+    {
+      id: 1,
+      categoryLabel: 'Ferrous Section',
+      sectionSlug: 'ferrous-scrap',
+      title: 'Ferrous Heavy Metals — HMS 1, CRC / End-Cutting & Cast Iron Scrap',
+      description:
+        'Our Ferrous Scrap division supplies furnace-ready HMS 1 Heavy Metals (6mm+ structural beams and plate), low-carbon CRC & End-Cutting Scrap stampings, and broken Cast Iron Foundry Scrap. Strictly radiation-screened and sheared to uniform induction and electric arc furnace dimensions.',
+      grades: ferrousGrades,
+      imageOnRight: true,
+    },
+    {
+      id: 2,
+      categoryLabel: 'Non-Ferrous Section · Copper Scrap',
+      sectionSlug: 'non-ferrous-scrap',
+      title: 'Copper Scrap Solutions — Wire, Refined Ingot, Armature, Tally & AC Pipe',
+      description:
+        'Under our Non-Ferrous Copper Scrap division, we supply high-conductivity Copper Wire, fire-refined Copper Ingots, Copper Armature Scrap, Copper Tally, and clean AC Pipe tubing. Every lot undergoes rigorous optical spectrometry (OES) and magnetic separation to guarantee clean recovery and reliable melt yield for continuous rod mills, foundries, and industrial refiners.',
+      grades: nonFerrousCopperGrades,
+      imageOnRight: false,
+    },
+    {
+      id: 3,
+      categoryLabel: 'Non-Ferrous Section · Aluminium',
+      sectionSlug: 'non-ferrous-scrap',
+      title: 'Aluminium Solutions — Alloy Ingot, 6063 Extrusion, Tense, Wire & Purja',
+      description:
+        'Our Non-Ferrous Aluminium division delivers precision-sorted Alloy Ingots, Extrusion Scrap (6063), Cast Scrap (Tense), Wire & Cable Scrap, de-oiled Turning & Borings, and clean Aluminium Purja. Engineered for automotive die-casting, architectural billet remelting, and steel deoxidation with dependable alloy consistency.',
+      grades: nonFerrousAluminiumGrades,
+      imageOnRight: true,
+    },
+  ];
+
+  const productSectionsData: ProductSectionBlock[] = productSections?.length
+    ? productSections.map((section) => ({
+        id: section.id,
+        categoryLabel: section.label,
+        sectionSlug: section.categorySlug,
+        title: section.title,
+        description: section.description,
+        grades: gradesForSubCategory(section.subCategory),
+        imageOnRight: section.imageOnRight,
+      }))
+    : fallbackSections;
+
   return (
     <section
       id="products"
@@ -305,10 +328,10 @@ export const Products: React.FC<ProductsComponentProps> = ({ onNavigate }) => {
           className="text-center mb-16 sm:mb-20"
         >
           <span className="text-xs font-bold uppercase tracking-widest text-[var(--theme-primary)]">
-            Two Core Divisions · Ferrous & Non-Ferrous
+            {site?.productsSection?.kicker || 'Two Core Divisions · Ferrous & Non-Ferrous'}
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#b65862] dark:text-rose-400 tracking-tight mt-1">
-            Products
+            {site?.productsSection?.heading || 'Products'}
           </h2>
           <div className="w-16 h-1 bg-[#b65862]/30 dark:bg-rose-500/40 mx-auto mt-3 rounded-full" />
         </motion.div>

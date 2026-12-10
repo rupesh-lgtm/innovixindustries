@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Phone, Mail } from 'lucide-react';
+import { useCMS } from '../context/CMSContext';
 
 interface OfficeDrawerProps {
   isOpen: boolean;
@@ -8,6 +9,9 @@ interface OfficeDrawerProps {
 }
 
 export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) => {
+  const { contact } = useCMS();
+  const social = contact.social || { facebook: '', x: '', linkedin: '', instagram: '' };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -55,11 +59,7 @@ export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) =
                     Head Office
                   </h4>
                   <p className="text-gray-700 dark:text-gray-300 text-sm leading-relaxed font-normal">
-                    Corporate Office : C-35, 1st Floor,
-                    <br />
-                    Sector-6, Noida, Uttar Pradesh, India
-                    <br />
-                    201301
+                    Corporate Office : {contact.officeAddress}
                   </p>
                 </div>
 
@@ -70,20 +70,30 @@ export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) =
                   </h4>
                   <div className="space-y-2.5 text-sm text-gray-800 dark:text-gray-200">
                     <a
-                      href="tel:01204977413"
+                      href={`tel:${contact.directPhone}`}
                       className="flex items-center gap-2.5 hover:text-[#b65862] dark:hover:text-rose-400 transition-colors group"
                     >
                       <Phone className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-[#b65862] dark:group-hover:text-rose-400" />
-                      <span>01204977413</span>
+                      <span>{contact.directPhone}</span>
                     </a>
                     <a
-                      href="mailto:info@innovixipl.com"
+                      href={`mailto:${contact.publicEmail}`}
                       className="flex items-center gap-2.5 hover:text-[#b65862] dark:hover:text-rose-400 transition-colors group"
                     >
                       <Mail className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-[#b65862] dark:group-hover:text-rose-400" />
-                      <span>info@innovixipl.com</span>
+                      <span>{contact.publicEmail}</span>
                     </a>
                   </div>
+                </div>
+
+                {/* Office Hours */}
+                <div>
+                  <h4 className="text-base font-bold text-[#b65862] dark:text-rose-400 mb-2.5">
+                    Trading Hours
+                  </h4>
+                  <p className="text-gray-700 dark:text-gray-300 text-sm leading-relaxed font-normal">
+                    {contact.tradingHours}
+                  </p>
                 </div>
 
                 {/* Circular Social Icons */}
@@ -93,7 +103,7 @@ export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) =
                     <motion.a
                       whileHover={{ scale: 1.1, y: -2 }}
                       whileTap={{ scale: 0.95 }}
-                      href="https://www.facebook.com/people/Innovix-Industries-Pvt-Ltd/61582705467406/"
+                      href={social.facebook}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-10 h-10 rounded-full bg-[#bd606a] hover:bg-[#a94f58] text-white flex items-center justify-center shadow-md transition-colors font-bold text-base btn-3d"
@@ -105,7 +115,7 @@ export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) =
                     <motion.a
                       whileHover={{ scale: 1.1, y: -2 }}
                       whileTap={{ scale: 0.95 }}
-                      href="https://x.com/InnovixI63112"
+                      href={social.x}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-10 h-10 rounded-full bg-[#bd606a] hover:bg-[#a94f58] text-white flex items-center justify-center shadow-md transition-colors font-bold text-sm btn-3d"
@@ -117,7 +127,7 @@ export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) =
                     <motion.a
                       whileHover={{ scale: 1.1, y: -2 }}
                       whileTap={{ scale: 0.95 }}
-                      href="https://www.linkedin.com/company/innovix-industries-pvt-ltd/home/?viewAsMember=true"
+                      href={social.linkedin}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-10 h-10 rounded-full bg-[#bd606a] hover:bg-[#a94f58] text-white flex items-center justify-center shadow-md transition-colors font-bold text-sm btn-3d"
@@ -129,7 +139,7 @@ export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) =
                     <motion.a
                       whileHover={{ scale: 1.1, y: -2 }}
                       whileTap={{ scale: 0.95 }}
-                      href="https://www.instagram.com/innovixipl/"
+                      href={social.instagram}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-10 h-10 rounded-full bg-[#bd606a] hover:bg-[#a94f58] text-white flex items-center justify-center shadow-md transition-colors btn-3d"
@@ -145,7 +155,7 @@ export const OfficeDrawer: React.FC<OfficeDrawerProps> = ({ isOpen, onClose }) =
 
             {/* Bottom Subtle Note */}
             <div className="p-6 border-t border-slate-300/50 dark:border-slate-800 text-xs text-gray-500 dark:text-gray-400 text-center">
-              Innovix Industries Pvt. Ltd. • All Rights Reserved
+              {contact.companyLegalName} • All Rights Reserved
             </div>
           </motion.aside>
         </>
