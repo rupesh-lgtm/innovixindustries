@@ -178,6 +178,33 @@ const getInitialPageFromPath = (): { page: string; productSlug: string } => {
   return { page: 'home', productSlug: 'ferrous-scrap' };
 };
 
+const SectionRoutes: React.FC<{
+  currentPage: string;
+  selectedProductSlug: string;
+  handleNavigate: (page: any, slug?: string) => void;
+}> = ({ currentPage, selectedProductSlug, handleNavigate }) => {
+  const { isSectionPublished } = useCMS();
+  return (
+    <main className="flex-1">
+      {currentPage === 'home' && <Home onNavigate={handleNavigate} />}
+      {currentPage === 'about' && (isSectionPublished('about-us') ? <About /> : <Home onNavigate={handleNavigate} />)}
+      {currentPage === 'products' && (isSectionPublished('products') ? <Products onNavigate={handleNavigate} /> : <Home onNavigate={handleNavigate} />)}
+      {currentPage === 'product-detail' && (
+        isSectionPublished('products')
+          ? <ProductDetail slug={selectedProductSlug} onNavigate={handleNavigate} />
+          : <Home onNavigate={handleNavigate} />
+      )}
+      {currentPage === 'team' && (isSectionPublished('team') ? <Team /> : <Home onNavigate={handleNavigate} />)}
+      {currentPage === 'careers' && (isSectionPublished('careers') ? <Careers /> : <Home onNavigate={handleNavigate} />)}
+      {currentPage === 'sustainability' && (isSectionPublished('sustainability') ? <SustainabilityPage /> : <Home onNavigate={handleNavigate} />)}
+      {currentPage === 'testimonials' && (isSectionPublished('testimonials') ? <TestimonialsPage /> : <Home onNavigate={handleNavigate} />)}
+      {currentPage === 'contact' && (isSectionPublished('contact') ? <Contact /> : <Home onNavigate={handleNavigate} />)}
+      {currentPage === 'terms' && <Terms />}
+      {currentPage === 'privacy' && <PrivacyPolicy />}
+    </main>
+  );
+};
+
 export const App: React.FC = () => {
   const initial = getInitialPageFromPath();
   const [currentPage, setCurrentPage] = useState<string>(initial.page);
@@ -281,21 +308,11 @@ export const App: React.FC = () => {
         />
 
         {/* Main Routed Page Content */}
-        <main className="flex-1">
-          {currentPage === 'home' && <Home onNavigate={handleNavigate} />}
-          {currentPage === 'about' && <About />}
-          {currentPage === 'products' && <Products onNavigate={handleNavigate} />}
-          {currentPage === 'product-detail' && (
-            <ProductDetail slug={selectedProductSlug} onNavigate={handleNavigate} />
-          )}
-          {currentPage === 'team' && <Team />}
-          {currentPage === 'careers' && <Careers />}
-          {currentPage === 'sustainability' && <SustainabilityPage />}
-          {currentPage === 'testimonials' && <TestimonialsPage />}
-          {currentPage === 'contact' && <Contact />}
-          {currentPage === 'terms' && <Terms />}
-          {currentPage === 'privacy' && <PrivacyPolicy />}
-        </main>
+        <SectionRoutes
+          currentPage={currentPage}
+          selectedProductSlug={selectedProductSlug}
+          handleNavigate={handleNavigate}
+        />
 
         {/* Fixed WhatsApp, Phone, Email & Scroll-to-Top Floating Widget */}
         <QuickContactButtons />

@@ -85,6 +85,7 @@ export const CareersPage: React.FC = () => {
   const [submitted, setSubmitted] = useState<boolean>(false);
   const [submittedMsg, setSubmittedMsg] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -99,9 +100,40 @@ export const CareersPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
+    setFormError(null);
 
     const isQuestion = formData.inquiryType === 'ask';
+
+    if (formData.name.trim().length < 2) {
+      setFormError('Please enter your Full Name.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setFormError('Please enter a valid Email Address.');
+      return;
+    }
+
+    if (formData.phone.replace(/\D/g, '').length < 7) {
+      setFormError('Please enter a valid Phone Number (at least 7 digits).');
+      return;
+    }
+
+    if (!isQuestion && !formData.areaOfInterest.trim()) {
+      setFormError('Please select an Area of Interest / Function.');
+      return;
+    }
+
+    if (formData.message.trim().length < 10) {
+      setFormError(
+        isQuestion
+          ? 'Please enter your question (at least 10 characters).'
+          : 'Please enter your cover note / experience (at least 10 characters).'
+      );
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
       const apiBase = import.meta.env.VITE_CMS_API_BASE || '';
@@ -114,9 +146,9 @@ export const CareersPage: React.FC = () => {
       if (response.ok && payload?.ok) {
         setSubmitted(true);
         setSubmittedMsg(
-          payload.emailSent
-            ? 'Submitted in Wagtail CMS and dispatched via SMTP!'
-            : 'Submitted and saved inside Wagtail CMS!'
+          isQuestion
+            ? 'Your question has been sent successfully!'
+            : 'Your application has been sent successfully!'
         );
         confetti({
           particleCount: 85,
@@ -344,7 +376,12 @@ export const CareersPage: React.FC = () => {
               </motion.div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4 sm:space-y-5">
+              {formError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {formError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">

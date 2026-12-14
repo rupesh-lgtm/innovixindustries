@@ -170,7 +170,22 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
     setFormError(null);
     setSubmittedMessage(null);
 
-    if (isIndia && cleanGstin && !isValidGstinFormat) {
+    if (!formData.inquiryType) {
+      setFormError('Please select a Nature of Inquiry tab.');
+      return;
+    }
+
+    if (formData.name.trim().length < 2) {
+      setFormError('Please enter your Full Name.');
+      return;
+    }
+
+    if (formData.companyName.trim().length < 2) {
+      setFormError('Please enter your Registered Company Name.');
+      return;
+    }
+
+    if (isIndia && (!cleanGstin || !isValidGstinFormat)) {
       setFormError(
         'Please enter a valid 15-character Indian GSTIN (e.g. 09AABCI1234F1Z5) for company verification.'
       );
@@ -179,6 +194,16 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
 
     if (!isIndia && cleanGstin.length < 4) {
       setFormError('Please enter your valid Company Tax / VAT Registration Number.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setFormError('Please enter a valid Business Email address.');
+      return;
+    }
+
+    if (formData.phone.replace(/\D/g, '').length < 7) {
+      setFormError('Please enter a valid Phone / WhatsApp Number (at least 7 digits).');
       return;
     }
 
@@ -208,11 +233,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
           origin: { y: 0.7 },
           colors: ['#0284c7', '#072d4b', '#10b981', '#f59e0b'],
         });
-        setSubmittedMessage(
-          payload.emailSent
-            ? 'Your verified inquiry has been recorded in Wagtail CMS and dispatched via SMTP!'
-            : 'Your verified inquiry has been saved in Wagtail CMS!'
-        );
+        setSubmittedMessage('Your inquiry has been sent successfully!');
         setTimeout(() => setSubmittedMessage(null), 6500);
         setSubmitting(false);
         return;
@@ -437,7 +458,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                 </motion.div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
+              <form onSubmit={handleSubmit} noValidate className="space-y-3.5 sm:space-y-4">
                 {/* Inquiry Type Selector Pills */}
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">
