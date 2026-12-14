@@ -32,5 +32,4 @@ cms/media/
 cms/staticfiles/
 __pycache__/
 *.py[cod]
-.env
 cms/.env

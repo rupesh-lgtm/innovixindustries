@@ -286,8 +286,28 @@ export interface CMSSiteContent {
   };
 }
 
+export interface CMSSectionTab {
+  tabKey: string;
+  title: string;
+  eyebrow: string;
+  summary: string;
+  body: string;
+  displayOrder: number;
+}
+
+export interface CMSSectionPage {
+  sectionKey: string;
+  title: string;
+  subtitle: string;
+  intro: string;
+  displayOrder: number;
+  tabs: CMSSectionTab[];
+}
+
 interface CMSContextValue {
   cmsConnected: boolean;
+  sectionPages: Record<string, CMSSectionPage> | null;
+  isSectionPublished: (sectionKey: string) => boolean;
   smtpEnabled: boolean;
   site: CMSSiteContent | null;
   contact: CMSContactInfo;
@@ -344,6 +364,7 @@ const withApiBase = (url?: string | null): string => {
 
 export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cmsConnected, setCmsConnected] = useState(false);
+  const [sectionPages, setSectionPages] = useState<Record<string, CMSSectionPage> | null>(null);
   const [smtpEnabled, setSmtpEnabled] = useState(false);
   const [site, setSite] = useState<CMSSiteContent | null>(null);
   const [contact, setContact] = useState<CMSContactInfo>(defaultContactInfo);
@@ -376,6 +397,9 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setCmsConnected(true);
       setSmtpEnabled(Boolean(data.smtpEnabled));
+      if (data.sectionPages && typeof data.sectionPages === 'object') {
+        setSectionPages(data.sectionPages);
+      }
 
       if (data.site) {
         const s = data.site;
@@ -505,10 +529,17 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (p) => p.mainCategory === 'non-ferrous-scrap' && p.subCategory === 'aluminium'
   );
 
+  const isSectionPublished = (sectionKey: string) => {
+    if (!cmsConnected || !sectionPages) return true;
+    return Boolean(sectionPages[sectionKey]);
+  };
+
   return (
     <CMSContext.Provider
       value={{
         cmsConnected,
+        sectionPages,
+        isSectionPublished,
         smtpEnabled,
         site,
         contact,
