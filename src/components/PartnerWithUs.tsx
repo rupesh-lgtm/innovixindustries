@@ -522,7 +522,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                       type="text"
                       required
                       name="gstin"
-                      maxLength={20}
+                      maxLength={15}
                       value={formData.gstin}
                       onChange={handleChange}
                       placeholder={
@@ -586,6 +586,8 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
+                    minLength={2}
+                    maxLength={10}
                     placeholder="Phone / WhatsApp Number *"
                     className="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[var(--theme-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-primary)] text-xs sm:text-sm transition-all"
                   />

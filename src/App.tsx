@@ -17,7 +17,7 @@ import { Footer } from './components/Footer';
 import { OfficeDrawer } from './components/OfficeDrawer';
 import { QuickContactButtons } from './components/QuickContactButtons';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
-import { updateSEO, pageSEOMap, defaultSEO, setPageStructuredData, absoluteUrl } from './utils/seo';
+import { updateSEO, pageSEOMap, defaultSEO, setPageStructuredData, absoluteUrl, SITE_URL } from './utils/seo';
 import { useCMS } from './context/CMSContext';
 
 const PAGE_LABELS: Record<string, string> = {
@@ -39,37 +39,44 @@ const SEOSync: React.FC<{ currentPage: string; selectedProductSlug: string }> = 
   const { seo, categories, products, contact } = useCMS();
 
   useEffect(() => {
-    const siteUrl = (seo?.siteUrl || 'https://innovixindustries.com').replace(/\/$/, '');
+    const siteUrl = (seo?.siteUrl || SITE_URL).replace(/\/$/, '');
+    const companyName = contact.companyLegalName || 'Innovix Industries';
     const cmsPage = seo?.pages?.[currentPage];
     const cmsDefault = seo?.default;
     const fallback = pageSEOMap[currentPage] || defaultSEO;
 
-    const toConfig = (item: typeof cmsPage) => ({
-      title: item?.title || fallback.title,
-      description: item?.description || fallback.description,
-      keywords: item?.keywords || fallback.keywords,
-      canonical: item?.canonical || fallback.canonical,
-      ogImage: absoluteUrl(item?.ogImage || fallback.ogImage || seo?.defaultOgImage, siteUrl),
-      siteName: contact.companyLegalName || 'Innovix Industries',
+    const toConfig = (pageItem: typeof cmsPage) => ({
+      title: pageItem?.title || fallback.title || cmsDefault?.title || defaultSEO.title,
+      description: pageItem?.description || fallback.description || cmsDefault?.description || defaultSEO.description,
+      keywords: pageItem?.keywords || fallback.keywords || cmsDefault?.keywords || defaultSEO.keywords,
+      canonical:
+        pageItem?.canonical ||
+        fallback.canonical ||
+        (currentPage === 'home' ? `${siteUrl}/` : `${siteUrl}/${currentPage}`),
+      ogImage: absoluteUrl(
+        pageItem?.ogImage || fallback.ogImage || cmsDefault?.ogImage || seo?.defaultOgImage,
+        siteUrl
+      ),
+      siteName: companyName,
     });
 
     if (currentPage === 'product-detail') {
-      const category = categories[selectedProductSlug];
+      const category = categories?.[selectedProductSlug];
       const product = products?.find((p) => p.slug === selectedProductSlug);
       const productName = category?.name || product?.name;
       if (productName) {
         const canonical = `${siteUrl}/products/${selectedProductSlug}`;
-        const image = absoluteUrl(category?.heroImage || product?.image, siteUrl);
+        const image = absoluteUrl(category?.heroImage || product?.image || seo?.defaultOgImage, siteUrl);
         updateSEO({
-          title: `${productName} - Specifications & Quote | ${contact.companyLegalName}`,
+          title: `${productName} - Specifications & Quote | ${companyName}`,
           description: `High purity ${productName} - ${
             category?.headline || product?.headline || ''
           }. Purity: ${category?.purity || product?.purity || ''}. Standard ISRI classification with zero radiation guarantee.`,
-          keywords: `${productName}, ${category?.isriCode || product?.isriCode || ''}, metal scrap, recycled metal, ${contact.companyLegalName}`,
+          keywords: `${productName}, ${category?.isriCode || product?.isriCode || ''}, metal scrap, recycled metal, ${companyName}`,
           canonical,
           ogImage: image,
           type: 'product',
-          siteName: contact.companyLegalName || 'Innovix Industries',
+          siteName: companyName,
         });
         setPageStructuredData({
           '@context': 'https://schema.org',
@@ -77,11 +84,11 @@ const SEOSync: React.FC<{ currentPage: string; selectedProductSlug: string }> = 
             {
               '@type': 'Product',
               name: productName,
-              description: category?.fullDescription || product?.fullDescription || product?.headline,
+              description: category?.fullDescription || product?.fullDescription || product?.headline || '',
               image: [image],
               sku: category?.isriCode || product?.isriCode,
               category: category?.name || product?.subCategoryLabel,
-              brand: { '@type': 'Brand', name: contact.companyLegalName || 'Innovix Industries' },
+              brand: { '@type': 'Brand', name: companyName },
             },
             {
               '@type': 'BreadcrumbList',
@@ -97,7 +104,8 @@ const SEOSync: React.FC<{ currentPage: string; selectedProductSlug: string }> = 
       }
     }
 
-    updateSEO(toConfig(cmsPage || cmsDefault));
+    const seoConfig = toConfig(cmsPage);
+    updateSEO(seoConfig);
 
     // Client-side page-level structured data (breadcrumbs + catalog listing).
     // The global Organization/WebSite script (innovix-global-schema) is managed
@@ -105,22 +113,30 @@ const SEOSync: React.FC<{ currentPage: string; selectedProductSlug: string }> = 
     const pageGraph: Array<Record<string, unknown>> = [];
 
     if (currentPage !== 'home') {
-      const item = cmsPage || cmsDefault;
-      const canonical = item?.canonical || `${siteUrl}/${currentPage}`;
       pageGraph.push({
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/` },
-          { '@type': 'ListItem', position: 2, name: PAGE_LABELS[currentPage] || currentPage, item: canonical },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: PAGE_LABELS[currentPage] || currentPage,
+            item: seoConfig.canonical,
+          },
         ],
       });
     }
 
     if (currentPage === 'home' || currentPage === 'products') {
+      const seenUrls = new Set<string>();
       const entries = [
         ...Object.values(categories || {}).map((c) => ({ name: c.name, url: `${siteUrl}/products/${c.slug}` })),
         ...(products || []).map((p) => ({ name: p.name, url: `${siteUrl}/products/${p.slug}` })),
-      ];
+      ].filter((entry) => {
+        if (seenUrls.has(entry.url)) return false;
+        seenUrls.add(entry.url);
+        return true;
+      });
       const listItems = entries.map((entry, idx) => ({
         '@type': 'ListItem',
         position: idx + 1,
@@ -144,7 +160,6 @@ const SEOSync: React.FC<{ currentPage: string; selectedProductSlug: string }> = 
     } else {
       setPageStructuredData(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, selectedProductSlug, seo, categories, products, contact.companyLegalName]);
 
   return null;

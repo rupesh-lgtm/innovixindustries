@@ -69,6 +69,148 @@ const fallbackFunctionalAreas = [
   'General Career Inquiry / Other',
 ];
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_REGEX = /^\d{2,10}$/;
+
+interface CareerFormData {
+  name: string;
+  email: string;
+  phone: string;
+  areaOfInterest: string;
+  experience: string;
+  location: string;
+  linkedin: string;
+  inquiryType: 'apply' | 'ask';
+  message: string;
+}
+
+type CareerFieldErrors = Partial<Record<keyof CareerFormData, string>>;
+
+const INITIAL_FORM_DATA: CareerFormData = {
+  name: '',
+  email: '',
+  phone: '',
+  areaOfInterest: '',
+  experience: '',
+  location: '',
+  linkedin: '',
+  inquiryType: 'apply',
+  message: '',
+};
+
+function normalizeSpaces(value: string): string {
+  return value.trim().replace(/\s+/g, ' ');
+}
+
+function sanitizeCareerPayload(data: CareerFormData): CareerFormData {
+  return {
+    inquiryType: data.inquiryType === 'ask' ? 'ask' : 'apply',
+    name: normalizeSpaces(data.name),
+    email: data.email.trim(),
+    phone: data.phone.trim(),
+    areaOfInterest: normalizeSpaces(data.areaOfInterest),
+    experience: normalizeSpaces(data.experience),
+    location: normalizeSpaces(data.location),
+    linkedin: data.linkedin.trim(),
+    message: data.message.trim(),
+  };
+}
+
+function validateCareerForm(data: CareerFormData): CareerFieldErrors {
+  const errors: CareerFieldErrors = {};
+  const isJobApplication = data.inquiryType === 'apply';
+
+  const letterCount = (data.name.match(/[A-Za-z\u00C0-\u024F]/g) || []).length;
+  if (!data.name) {
+    errors.name = 'Full Name is required.';
+  } else if (data.name.length < 2) {
+    errors.name = 'Full Name must be at least 2 characters.';
+  } else if (data.name.length > 100) {
+    errors.name = 'Full Name must not exceed 100 characters.';
+  } else if (letterCount < 2) {
+    errors.name = 'Full Name must contain at least 2 letters.';
+  }
+
+  if (!data.email) {
+    errors.email = 'Email Address is required.';
+  } else if (data.email.length > 254) {
+    errors.email = 'Email Address must not exceed 254 characters.';
+  } else if (data.email.includes('..') || !EMAIL_REGEX.test(data.email)) {
+    errors.email = 'Please enter a valid Email Address.';
+  }
+
+  if (!data.phone) {
+    errors.phone = 'Phone Number is required.';
+  } else if (!PHONE_REGEX.test(data.phone)) {
+    errors.phone = 'Phone Number must be 2 to 10 digits only.';
+  }
+
+  if (isJobApplication) {
+    if (!data.areaOfInterest) {
+      errors.areaOfInterest = 'Area of Expertise is required for a Job Application.';
+    } else if (data.areaOfInterest.length < 2) {
+      errors.areaOfInterest = 'Area of Expertise must be at least 2 characters.';
+    }
+  }
+  if (data.areaOfInterest.length > 180) {
+    errors.areaOfInterest = 'Area of Expertise must not exceed 180 characters.';
+  }
+
+  if (isJobApplication) {
+    if (!data.experience) {
+      errors.experience = 'Experience Level is required for a Job Application.';
+    } else if (data.experience.length < 2) {
+      errors.experience = 'Experience Level must be at least 2 characters.';
+    }
+  }
+  if (data.experience.length > 120) {
+    errors.experience = 'Experience Level must not exceed 120 characters.';
+  }
+
+  if (isJobApplication) {
+    if (!data.location) {
+      errors.location = 'Current Location is required for a Job Application.';
+    } else if (data.location.length < 2) {
+      errors.location = 'Current Location must be at least 2 characters.';
+    }
+  }
+  if (data.location.length > 140) {
+    errors.location = 'Current Location must not exceed 140 characters.';
+  }
+
+  if (data.linkedin) {
+    if (data.linkedin.length > 300) {
+      errors.linkedin = 'LinkedIn / Portfolio URL must not exceed 300 characters.';
+    } else if (/\s/.test(data.linkedin)) {
+      errors.linkedin = 'URL must not contain spaces.';
+    } else {
+      try {
+        const parsed = new URL(data.linkedin);
+        if (
+          (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+          !parsed.hostname.includes('.')
+        ) {
+          errors.linkedin = 'Please enter a valid URL starting with http:// or https://.';
+        }
+      } catch {
+        errors.linkedin = 'Please enter a valid URL starting with http:// or https://.';
+      }
+    }
+  }
+
+  if (!data.message) {
+    errors.message = isJobApplication
+      ? 'Cover Note / Experience is required.'
+      : 'Question / Inquiry is required.';
+  } else if (data.message.length < 10) {
+    errors.message = 'Message / Cover Note must be at least 10 characters.';
+  } else if (data.message.length > 2000) {
+    errors.message = 'Message / Cover Note must not exceed 2000 characters.';
+  }
+
+  return errors;
+}
+
 export const CareersPage: React.FC = () => {
   const { site, contact, careerPerks, careerAreas } = useCMS();
   const careersHero = site?.pages?.careers;
@@ -86,53 +228,65 @@ export const CareersPage: React.FC = () => {
   const [submittedMsg, setSubmittedMsg] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    areaOfInterest: '',
-    experience: '',
-    location: '',
-    linkedin: '',
-    inquiryType: 'apply', // 'apply' | 'ask'
-    message: '',
-  });
+  const [fieldErrors, setFieldErrors] = useState<CareerFieldErrors>({});
+  const [lastSubmittedSignature, setLastSubmittedSignature] = useState<string | null>(null);
+  const [formData, setFormData] = useState<CareerFormData>(INITIAL_FORM_DATA);
+
+  const handleFieldChange = <K extends keyof CareerFormData>(field: K, value: CareerFormData[K]) => {
+    const nextData: CareerFormData = { ...formData, [field]: value };
+    setFormData(nextData);
+    setFormError(null);
+    if (fieldErrors[field]) {
+      const updatedErrors = validateCareerForm(sanitizeCareerPayload(nextData));
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        if (updatedErrors[field]) {
+          next[field] = updatedErrors[field];
+        } else {
+          delete next[field];
+        }
+        return next;
+      });
+    }
+  };
+
+  const handleInquiryTypeChange = (type: 'apply' | 'ask') => {
+    setFormData((prev) => ({ ...prev, inquiryType: type }));
+    setFormError(null);
+    if (type === 'ask') {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next.areaOfInterest;
+        delete next.experience;
+        delete next.location;
+        return next;
+      });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+
     setFormError(null);
+    const cleaned = sanitizeCareerPayload(formData);
+    setFormData(cleaned);
 
-    const isQuestion = formData.inquiryType === 'ask';
-
-    if (formData.name.trim().length < 2) {
-      setFormError('Please enter your Full Name.');
+    const errors = validateCareerForm(cleaned);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setFormError('Please fix the highlighted fields before submitting.');
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      setFormError('Please enter a valid Email Address.');
+    const signature = JSON.stringify(cleaned);
+    if (lastSubmittedSignature === signature) {
+      setFormError('This submission was already sent. Please modify your details before submitting again.');
       return;
     }
 
-    if (formData.phone.replace(/\D/g, '').length < 7) {
-      setFormError('Please enter a valid Phone Number (at least 7 digits).');
-      return;
-    }
-
-    if (!isQuestion && !formData.areaOfInterest.trim()) {
-      setFormError('Please select an Area of Interest / Function.');
-      return;
-    }
-
-    if (formData.message.trim().length < 10) {
-      setFormError(
-        isQuestion
-          ? 'Please enter your question (at least 10 characters).'
-          : 'Please enter your cover note / experience (at least 10 characters).'
-      );
-      return;
-    }
-
+    setFieldErrors({});
+    const isQuestion = cleaned.inquiryType === 'ask';
     setSubmitting(true);
 
     try {
@@ -140,10 +294,11 @@ export const CareersPage: React.FC = () => {
       const response = await fetch(`${apiBase}/api/careers/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(cleaned),
       });
       const payload = await response.json().catch(() => null);
       if (response.ok && payload?.ok) {
+        setLastSubmittedSignature(signature);
         setSubmitted(true);
         setSubmittedMsg(
           isQuestion
@@ -159,24 +314,23 @@ export const CareersPage: React.FC = () => {
         setSubmitting(false);
         setTimeout(() => {
           setSubmitted(false);
-          setFormData({
-            name: '',
-            email: '',
-            phone: '',
-            areaOfInterest: '',
-            experience: '',
-            location: '',
-            linkedin: '',
-            inquiryType: 'apply',
-            message: '',
-          });
+          setFormData(INITIAL_FORM_DATA);
+          setFieldErrors({});
         }, 6000);
         return;
       }
+
+      if (payload?.errors && typeof payload.errors === 'object') {
+        setFieldErrors(payload.errors as CareerFieldErrors);
+      }
+      setFormError(payload?.error || 'Unable to submit your application. Please check your details and try again.');
+      setSubmitting(false);
+      return;
     } catch {
       // Fallback mailto when backend server is not running
     }
 
+    setLastSubmittedSignature(signature);
     setSubmitted(true);
     setSubmittedMsg('Prepared for dispatch to HR.');
     confetti({
@@ -187,22 +341,22 @@ export const CareersPage: React.FC = () => {
     });
 
     const subjectPrefix = isQuestion ? 'Career Inquiry & Question' : 'Job Application';
-    const subject = encodeURIComponent(`${subjectPrefix}: ${formData.areaOfInterest || 'General'} - ${formData.name}`);
+    const subject = encodeURIComponent(`${subjectPrefix}: ${cleaned.areaOfInterest || 'General'} - ${cleaned.name}`);
     
     const emailBody = [
       isQuestion ? `CANDIDATE CAREER INQUIRY / QUESTION` : `CANDIDATE JOB APPLICATION`,
       `=================================`,
-      `Full Name          : ${formData.name}`,
-      `Email Address      : ${formData.email}`,
-      `Phone Number       : ${formData.phone}`,
+      `Full Name          : ${cleaned.name}`,
+      `Email Address      : ${cleaned.email}`,
+      `Phone Number       : ${cleaned.phone}`,
       `Inquiry Type       : ${isQuestion ? 'Asking Question / General Career Guidance' : 'Direct Job Application'}`,
-      `Area of Expertise  : ${formData.areaOfInterest || 'Not specified'}`,
-      `Experience Level   : ${formData.experience || 'Not specified'}`,
-      `Current Location   : ${formData.location || 'Not specified'}`,
-      `LinkedIn/Profile   : ${formData.linkedin || 'Not provided'}`,
+      `Area of Expertise  : ${cleaned.areaOfInterest || 'Not specified'}`,
+      `Experience Level   : ${cleaned.experience || 'Not specified'}`,
+      `Current Location   : ${cleaned.location || 'Not specified'}`,
+      `LinkedIn/Profile   : ${cleaned.linkedin || 'Not provided'}`,
       ``,
       isQuestion ? `Question / Message:` : `Cover Note & Application Message:`,
-      `${formData.message || 'None provided'}`,
+      `${cleaned.message || 'None provided'}`,
       ``,
       `=================================`,
       `Submitted via Innovix Industries Official Careers Portal`,
@@ -222,17 +376,8 @@ export const CareersPage: React.FC = () => {
 
     setTimeout(() => {
       setSubmitted(false);
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        areaOfInterest: '',
-        experience: '',
-        location: '',
-        linkedin: '',
-        inquiryType: 'apply',
-        message: '',
-      });
+      setFormData(INITIAL_FORM_DATA);
+      setFieldErrors({});
     }, 6000);
   };
 
@@ -338,7 +483,7 @@ export const CareersPage: React.FC = () => {
               <div className="inline-flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 mt-5 border border-slate-200 dark:border-slate-700">
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, inquiryType: 'apply' })}
+                  onClick={() => handleInquiryTypeChange('apply')}
                   className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                     formData.inquiryType === 'apply'
                       ? 'bg-[var(--theme-primary)] text-white shadow-md'
@@ -350,7 +495,7 @@ export const CareersPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFormData({ ...formData, inquiryType: 'ask' })}
+                  onClick={() => handleInquiryTypeChange('ask')}
                   className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                     formData.inquiryType === 'ask'
                       ? 'bg-[var(--theme-primary)] text-white shadow-md'
@@ -390,11 +535,22 @@ export const CareersPage: React.FC = () => {
                   <input
                     type="text"
                     required
+                    maxLength={100}
+                    aria-invalid={Boolean(fieldErrors.name)}
                     placeholder="e.g. Rahul Sharma"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors"
+                    onChange={(e) => handleFieldChange('name', e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors ${
+                      fieldErrors.name
+                        ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                        : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                    }`}
                   />
+                  {fieldErrors.name && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.name}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -404,11 +560,22 @@ export const CareersPage: React.FC = () => {
                   <input
                     type="email"
                     required
+                    maxLength={254}
+                    aria-invalid={Boolean(fieldErrors.email)}
                     placeholder="rahul@example.com"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors"
+                    onChange={(e) => handleFieldChange('email', e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors ${
+                      fieldErrors.email
+                        ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                        : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                    }`}
                   />
+                  {fieldErrors.email && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.email}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -420,22 +587,39 @@ export const CareersPage: React.FC = () => {
                   <input
                     type="tel"
                     required
-                    placeholder="+91 98765 43210"
+                    maxLength={10}
+                    inputMode="numeric"
+                    aria-invalid={Boolean(fieldErrors.phone)}
+                    placeholder="e.g. 9876543210"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors"
+                    onChange={(e) => handleFieldChange('phone', e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors ${
+                      fieldErrors.phone
+                        ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                        : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                    }`}
                   />
+                  {fieldErrors.phone && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.phone}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
-                    Area of Interest / Function *
+                    Area of Expertise {formData.inquiryType === 'apply' ? '*' : '(Optional)'}
                   </label>
                   <select
-                    required
+                    required={formData.inquiryType === 'apply'}
+                    aria-invalid={Boolean(fieldErrors.areaOfInterest)}
                     value={formData.areaOfInterest}
-                    onChange={(e) => setFormData({ ...formData, areaOfInterest: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors cursor-pointer"
+                    onChange={(e) => handleFieldChange('areaOfInterest', e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors cursor-pointer ${
+                      fieldErrors.areaOfInterest
+                        ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                        : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                    }`}
                   >
                     <option value="">Select a domain...</option>
                     {functionalAreas.map((area, idx) => (
@@ -444,18 +628,29 @@ export const CareersPage: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  {fieldErrors.areaOfInterest && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.areaOfInterest}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
-                    Experience Level
+                    Experience Level {formData.inquiryType === 'apply' ? '*' : '(Optional)'}
                   </label>
                   <select
+                    required={formData.inquiryType === 'apply'}
+                    aria-invalid={Boolean(fieldErrors.experience)}
                     value={formData.experience}
-                    onChange={(e) => setFormData({ ...formData, experience: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors cursor-pointer"
+                    onChange={(e) => handleFieldChange('experience', e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors cursor-pointer ${
+                      fieldErrors.experience
+                        ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                        : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                    }`}
                   >
                     <option value="">Select experience...</option>
                     <option value="Fresher / Entry-Level">Fresher / Graduate</option>
@@ -464,53 +659,97 @@ export const CareersPage: React.FC = () => {
                     <option value="5 - 8 Years">5 - 8 Years</option>
                     <option value="8+ Years (Senior / Leadership)">8+ Years (Senior)</option>
                   </select>
+                  {fieldErrors.experience && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.experience}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
-                    Current Location
+                    Current Location {formData.inquiryType === 'apply' ? '*' : '(Optional)'}
                   </label>
                   <input
                     type="text"
+                    required={formData.inquiryType === 'apply'}
+                    maxLength={140}
+                    aria-invalid={Boolean(fieldErrors.location)}
                     placeholder="e.g. Noida / Delhi / Gujarat"
                     value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors"
+                    onChange={(e) => handleFieldChange('location', e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors ${
+                      fieldErrors.location
+                        ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                        : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                    }`}
                   />
+                  {fieldErrors.location && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.location}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
-                    LinkedIn / Portfolio URL
+                    LinkedIn / Portfolio (Optional)
                   </label>
                   <input
                     type="url"
+                    maxLength={300}
+                    aria-invalid={Boolean(fieldErrors.linkedin)}
                     placeholder="https://linkedin.com/in/..."
                     value={formData.linkedin}
-                    onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors"
+                    onChange={(e) => handleFieldChange('linkedin', e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors ${
+                      fieldErrors.linkedin
+                        ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                        : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                    }`}
                   />
+                  {fieldErrors.linkedin && (
+                    <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                      {fieldErrors.linkedin}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">
-                  {formData.inquiryType === 'ask' 
-                    ? 'Your Question or Inquiry *' 
-                    : 'Cover Note, Key Achievements & Experience *'}
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                    {formData.inquiryType === 'ask'
+                      ? 'Your Question or Inquiry *'
+                      : 'Cover Note, Key Achievements & Experience *'}
+                  </label>
+                  <span className="text-[11px] text-gray-400 dark:text-gray-500">
+                    {formData.message.trim().length} / 2000
+                  </span>
+                </div>
                 <textarea
                   rows={4}
                   required
+                  maxLength={2000}
+                  aria-invalid={Boolean(fieldErrors.message)}
                   placeholder={
                     formData.inquiryType === 'ask'
                       ? 'Ask your question regarding working at Innovix, required skills, work culture, or future openings...'
                       : 'Tell us about your background, relevant industrial experience, accomplishments, or paste a link to your resume...'
                   }
                   value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border border-slate-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none focus:border-[var(--theme-primary)] transition-colors resize-none"
+                  onChange={(e) => handleFieldChange('message', e.target.value)}
+                  className={`w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-[#07131e] border text-gray-900 dark:text-white text-xs sm:text-sm focus:outline-none transition-colors resize-none ${
+                    fieldErrors.message
+                      ? 'border-red-500 dark:border-red-500 focus:border-red-500'
+                      : 'border-slate-200 dark:border-slate-700 focus:border-[var(--theme-primary)]'
+                  }`}
                 />
+                {fieldErrors.message && (
+                  <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                    {fieldErrors.message}
+                  </p>
+                )}
               </div>
 
               <div className="pt-2">
