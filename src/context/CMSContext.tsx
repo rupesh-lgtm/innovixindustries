@@ -397,8 +397,14 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setCmsConnected(true);
       setSmtpEnabled(Boolean(data.smtpEnabled));
-      if (data.sectionPages && typeof data.sectionPages === 'object') {
+      if (
+        data.sectionPages &&
+        typeof data.sectionPages === 'object' &&
+        Object.keys(data.sectionPages).length > 0
+      ) {
         setSectionPages(data.sectionPages);
+      } else {
+        setSectionPages(null);
       }
 
       if (data.site) {
@@ -530,7 +536,7 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const isSectionPublished = (sectionKey: string) => {
-    if (!cmsConnected || !sectionPages) return true;
+    if (!cmsConnected || !sectionPages || Object.keys(sectionPages).length === 0) return true;
     return Boolean(sectionPages[sectionKey]);
   };
 

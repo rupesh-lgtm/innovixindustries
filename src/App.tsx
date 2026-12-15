@@ -226,8 +226,8 @@ export const App: React.FC = () => {
   // Dynamic SEO Title, Description and Canonical URL Sync is handled by SEOSync inside CMSProvider.
 
   const handleNavigate = (section: string) => {
-    // Normalize path by stripping leading slash
-    let cleanSection = section.startsWith('/') ? section.slice(1) : section;
+    // Normalize path by stripping leading slash or hash
+    let cleanSection = section.replace(/^[/#]+/, '');
     if (cleanSection.startsWith('products/')) {
       cleanSection = cleanSection.replace('products/', '');
     }
@@ -237,7 +237,7 @@ export const App: React.FC = () => {
       setCurrentPage('product-detail');
       window.history.pushState({}, '', `/products/${cleanSection}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (cleanSection === 'about') {
+    } else if (cleanSection === 'about' || cleanSection === 'about-us') {
       setCurrentPage('about');
       window.history.pushState({}, '', '/about');
       window.scrollTo({ top: 0, behavior: 'smooth' });
