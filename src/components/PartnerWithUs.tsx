@@ -39,7 +39,6 @@ export const triggerProductInquiryPrefill = (payload: InquiryPrefillPayload) => 
 
 const INQUIRY_TYPES = [
   'Buy Material (Procurement)',
-  'Sell Scrap / Factory Lot',
   'Long-Term Supply Contract',
   'Corporate Partnership',
 ];
@@ -239,7 +238,7 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
       errors.country = 'Country is required.';
     }
 
-    if (!cleanEmail || cleanEmail.length > 254 || cleanEmail.includes('..') || !EMAIL_REGEX.test(cleanEmail)) {
+    if (cleanEmail && (cleanEmail.length > 254 || cleanEmail.includes('..') || !EMAIL_REGEX.test(cleanEmail))) {
       errors.email = 'Please enter a valid Business Email address.';
     }
 
@@ -712,25 +711,18 @@ export const PartnerWithUs: React.FC<PartnerWithUsProps> = ({ defaultProduct = '
                     <div className="relative">
                       <input
                         type="email"
-                        required
                         maxLength={254}
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
                         aria-invalid={Boolean(fieldErrors.email)}
                         placeholder="Business Email"
-                        className={`w-full px-4 py-2.5 sm:py-3 pr-7 rounded-xl border bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-1 text-xs sm:text-sm transition-all ${
+                        className={`w-full px-4 py-2.5 sm:py-3 rounded-xl border bg-white dark:bg-slate-900/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-1 text-xs sm:text-sm transition-all ${
                           fieldErrors.email
                             ? 'border-red-500 dark:border-red-500 focus:border-red-500 focus:ring-red-500'
                             : 'border-gray-300 dark:border-slate-700 focus:border-[var(--theme-primary)] focus:ring-[var(--theme-primary)]'
                         }`}
                       />
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-red-500 font-bold"
-                      >
-                        *
-                      </span>
                     </div>
                     {fieldErrors.email && (
                       <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
