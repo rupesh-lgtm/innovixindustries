@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Quote, Star, ChevronLeft, ChevronRight, Building2, CheckCircle2 } from 'lucide-react';
+import { Quote, Star, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useCMS } from '../context/CMSContext';
 
 interface TestimonialItem {
@@ -176,28 +176,30 @@ export const Testimonials: React.FC = () => {
                 </div>
 
                 {/* Quote Body */}
-                <div className="relative my-2">
-                  <Quote className="w-10 h-10 text-[var(--theme-primary)]/15 absolute -top-2 -left-1 pointer-events-none" />
-                  <p className="text-gray-700 dark:text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed font-medium relative z-10 pl-4 sm:pl-6">
+                <div className="relative my-3">
+                  <Quote className="w-8 h-8 text-[var(--theme-primary)]/20 mb-2 pointer-events-none" />
+                  <p className="text-gray-700 dark:text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed font-medium">
                     "{currentItem.quote}"
                   </p>
                 </div>
 
                 {/* Author Row */}
                 <div className="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <h4 className="text-base sm:text-lg font-extrabold text-[#072d4b] dark:text-white">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#072d4b] to-[var(--theme-primary)] text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0">
+                      {currentItem.name
+                        .split(' ')
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((n) => n[0]?.toUpperCase())
+                        .join('')}
+                    </div>
+                    <h4 className="text-base sm:text-lg font-extrabold text-[#072d4b] dark:text-white tracking-tight">
                       {currentItem.name}
                     </h4>
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-0.5">
-                      <Building2 className="w-4 h-4 text-[var(--theme-primary)] shrink-0" />
-                      <span>
-                        {currentItem.role} · {currentItem.company}
-                      </span>
-                    </p>
                   </div>
 
-                  <span className="text-xs font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase">
+                  <span className="text-xs font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase bg-slate-100 dark:bg-slate-800/80 px-3 py-1 rounded-full">
                     {String(safeIndex + 1).padStart(2, '0')} / {String(activeTestimonials.length).padStart(2, '0')}
                   </span>
                 </div>
