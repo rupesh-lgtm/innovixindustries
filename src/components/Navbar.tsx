@@ -17,6 +17,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
     ferrousGrades,
     nonFerrousCopperGrades,
     nonFerrousAluminiumGrades,
+    cmsConnected,
+    isSectionPublished,
   } = useCMS();
   const [productsOpen, setProductsOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<'ferrous' | 'non-ferrous' | null>(null);
@@ -44,17 +46,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
   };
 
   const isHeaderTransparent = isTransparent && !scrolled;
-
-  const fallbackHeaderLinks = [
-    { id: 1, label: 'About Us', target: 'about' },
-    { id: 2, label: 'Products', target: 'products' },
-    { id: 3, label: 'Sustainability', target: 'sustainability' },
-    { id: 4, label: 'Testimonials', target: 'testimonials' },
-    { id: 5, label: 'Our Team', target: 'team' },
-    { id: 6, label: 'Careers', target: 'careers' },
-    { id: 7, label: 'Contact Us', target: 'contact' },
-  ];
-  const headerLinks = navigation?.header?.length ? navigation.header : fallbackHeaderLinks;
+  const _sectionMap: Record<string, string> = {
+    about: 'about-us',
+    'about-us': 'about-us',
+    products: 'products',
+    sustainability: 'sustainability',
+    testimonials: 'testimonials',
+    team: 'team',
+    careers: 'careers',
+    contact: 'contact',
+  };
+  const rawHeaderLinks = navigation?.header || [];
+  const headerLinks = rawHeaderLinks.filter((l) => {
+    const key = _sectionMap[(l.target || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase()];
+    return !key || isSectionPublished(key);
+  });
 
   const ferrousCategory = categories['ferrous-scrap'];
   const nonFerrousCategory = categories['non-ferrous-scrap'];
@@ -102,7 +108,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
 
           {/* Desktop Nav Links (labels, order and targets from Wagtail) */}
           <nav className="hidden md:flex items-center space-x-4 lg:space-x-6 xl:space-x-7 text-[14px] lg:text-[15px] font-semibold text-gray-800 dark:text-gray-200 transition-colors">
-            {headerLinks.map((link) =>
+            {!cmsConnected && headerLinks.length === 0 ? (
+              <div className="flex items-center space-x-5" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span key={n} className="h-4 w-16 rounded-full bg-slate-200/80 dark:bg-slate-700/60 animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              headerLinks.map((link) =>
               link.target === 'products' ? (
                 <div
                   key={link.id}
@@ -273,7 +286,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
                   {link.label}
                 </motion.button>
               )
-            )}
+            ))}
           </nav>
 
           {/* Right Action: Mobile Hamburger (Theme Studio, Dark Theme, Home commented out as requested) */}
@@ -448,36 +461,17 @@ export const Navbar: React.FC<NavbarProps> = ({ onNavigate, isTransparent = fals
               </AnimatePresence>
             </div>
 
-            <button
-              onClick={() => handleNavClick('sustainability')}
-              className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-semibold text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors"
-            >
-              Sustainability
-            </button>
-            <button
-              onClick={() => handleNavClick('testimonials')}
-              className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-semibold text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors"
-            >
-              Testimonials
-            </button>
-            <button
-              onClick={() => handleNavClick('team')}
-              className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-semibold text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors"
-            >
-              Our Team
-            </button>
-            <button
-              onClick={() => handleNavClick('careers')}
-              className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-semibold text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors"
-            >
-              Careers
-            </button>
-            <button
-              onClick={() => handleNavClick('contact')}
-              className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-semibold text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors"
-            >
-              Contact Us
-            </button>
+            {headerLinks
+              .filter((l) => !['about', 'about-us', 'products'].includes((l.target || '').trim().replace(/^\/+|\/+$/g, '').toLowerCase()))
+              .map((link) => (
+                <button
+                  key={link.id}
+                  onClick={() => handleNavClick(link.target)}
+                  className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-semibold text-gray-700 dark:text-gray-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[var(--theme-primary)] transition-colors"
+                >
+                  {link.label}
+                </button>
+              ))}
           </motion.div>
         )}
       </AnimatePresence>

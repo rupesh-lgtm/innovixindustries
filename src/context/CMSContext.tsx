@@ -387,13 +387,39 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const loadBootstrap = async () => {
     try {
-      const apiBase = (import.meta.env.VITE_CMS_API_BASE || '').replace(/\/+$/, '');
-      if (!(window as any).__innovixBootstrapPromise) {
-        (window as any).__innovixBootstrapPromise = fetch(`${apiBase}/api/cms/bootstrap/`, {
-          headers: { Accept: 'application/json' },
-        }).then((r) => (r.ok ? r.json() : null));
+      const CACHE_KEY = 'innovix_cms_bootstrap_v1';
+      const CACHE_TTL_MS = 30 * 60 * 1000;
+      let data: any = null;
+
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.ts && Date.now() - parsed.ts < CACHE_TTL_MS && parsed?.data?.cmsConnected) {
+            data = parsed.data;
+          }
+        }
+      } catch {
+        // Ignore storage/parse errors
       }
-      const data = await (window as any).__innovixBootstrapPromise;
+
+      if (!data) {
+        const apiBase = (import.meta.env.VITE_CMS_API_BASE || '').replace(/\/+$/, '');
+        if (!(window as any).__innovixBootstrapPromise) {
+          (window as any).__innovixBootstrapPromise = fetch(`${apiBase}/api/cms/bootstrap/`, {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' },
+          }).then((r) => (r.ok ? r.json() : null));
+        }
+        data = await (window as any).__innovixBootstrapPromise;
+        if (data?.cmsConnected) {
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
+      }
       if (!data?.cmsConnected) return;
 
       setCmsConnected(true);
