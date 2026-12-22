@@ -387,12 +387,13 @@ export const CMSProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const loadBootstrap = async () => {
     try {
-      const apiBase = import.meta.env.VITE_CMS_API_BASE || '';
-      const res = await fetch(`${apiBase}/api/cms/bootstrap/`, {
-        headers: { Accept: 'application/json' },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
+      const apiBase = (import.meta.env.VITE_CMS_API_BASE || '').replace(/\/+$/, '');
+      if (!(window as any).__innovixBootstrapPromise) {
+        (window as any).__innovixBootstrapPromise = fetch(`${apiBase}/api/cms/bootstrap/`, {
+          headers: { Accept: 'application/json' },
+        }).then((r) => (r.ok ? r.json() : null));
+      }
+      const data = await (window as any).__innovixBootstrapPromise;
       if (!data?.cmsConnected) return;
 
       setCmsConnected(true);
