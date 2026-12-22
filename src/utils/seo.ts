@@ -56,7 +56,7 @@ export const pageSEOMap: Record<string, SEOConfig> = {
   team: {
     title: 'Our Team | Innovix Industries',
     description:
-      'Meet the team driving Innovix Industries forward: CA Amar Prasad, CA Dheeraj kr Singh, Amandeep Singh, Amar Verma, Mohit Mishra, Vikram Thakur, Irshad Ali, Abhishek Singh, and Sufiyan Mallik.',
+      'Meet the team driving Innovix Industries forward: CA Amar Prasad, CA Dheeraj kr Singh, Amandeep Singh, Amar Verma, Mohit Mishra, Vikram Thakur, Irshad Ali and Abhishek Singh.',
     canonical: 'https://innovixindustries.com/team',
   },
   careers: {
