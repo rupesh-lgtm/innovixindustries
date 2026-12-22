@@ -3,62 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Quote, Star, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useCMS } from '../context/CMSContext';
 
-interface TestimonialItem {
-  id: number;
-  name: string;
-  role: string;
-  company: string;
-  materialSupplied: string;
-  rating: number;
-  quote: string;
-}
-
-const testimonialsData: TestimonialItem[] = [
-  {
-    id: 1,
-    name: 'Rajesh Kulkarni',
-    role: 'VP Procurement',
-    company: 'Precision Die-Cast Foundries Pvt. Ltd.',
-    materialSupplied: 'Aluminium Alloy Ingot & Cast Tense Scrap',
-    rating: 5,
-    quote:
-      'Innovix Industries has stabilized our secondary aluminium melt chemistry for over three years. Every lot of ADC-12 Alloy Ingot and Cast Tense arrives with spectro verification and minimal dross loss.',
-  },
-  {
-    id: 2,
-    name: 'Ankit Maheshwari',
-    role: 'Director of Operations',
-    company: 'Vardhman Conductors & Cable Mills',
-    materialSupplied: 'Bright Copper Wire & Refined Copper Ingot',
-    rating: 5,
-    quote:
-      'Purity and dispatch punctuality set Innovix apart. Their bright Millberry copper wire and refined copper ingots run cleanly in our continuous rod lines with zero foreign attachments or moisture delays.',
-  },
-  {
-    id: 3,
-    name: 'Sandeep Deshmukh',
-    role: 'Plant Head — Melting Shop',
-    company: 'Shree Ispat Induction Rolling Mills',
-    materialSupplied: 'HMS 1 Heavy Metals & CRC End-Cutting',
-    rating: 5,
-    quote:
-      'Consistent cutting dimensions and transparent digital weighbridge documentation make sourcing HMS 1 Heavy Metals and CRC bundles from Innovix completely hassle-free across peak rolling schedules.',
-  },
-  {
-    id: 4,
-    name: 'Farhan Siddiqui',
-    role: 'Supply Chain Lead',
-    company: 'Apex Architectural Extrusions',
-    materialSupplied: 'Aluminium 6063 Extrusion & AC Pipe',
-    rating: 5,
-    quote:
-      'Their 6063 extrusion scrap segregation and clean AC copper pipe lots have noticeably improved our billet homogenization yield while helping us hit our annual recycled-content ESG targets.',
-  },
-];
-
 export const Testimonials: React.FC = () => {
-  const { testimonials: cmsTestimonials, site } = useCMS();
-  const activeTestimonials = cmsTestimonials && cmsTestimonials.length > 0 ? cmsTestimonials : testimonialsData;
+  const { testimonials: cmsTestimonials, site, isSectionPublished } = useCMS();
+  const activeTestimonials = cmsTestimonials ?? [];
+  if (!isSectionPublished('testimonials') || activeTestimonials.length === 0) {
+    return null;
+  }
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
