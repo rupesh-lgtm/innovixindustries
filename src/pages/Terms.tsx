@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, FileText, CheckCircle2, AlertCircle, RefreshCw, Mail, Phone, MapPin, Scale } from 'lucide-react';
+import { CheckCircle2, Mail, Phone, Scale } from 'lucide-react';
 
 export const TermsPage: React.FC = () => {
   return (

@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Shield, Lock, Eye, FileText, CheckCircle2, Server, UserCheck, Mail, Phone, MapPin } from 'lucide-react';
+import { Shield, CheckCircle2, Mail, MapPin } from 'lucide-react';
 
 export const PrivacyPolicyPage: React.FC = () => {
   return (
