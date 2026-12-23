@@ -109,11 +109,11 @@ const categoryEntries: Record<string, ProductPageData> = {
       {
         label: "Quality Verification",
         value: "Batch Optical Emission Spectrometry (OES) & Density Inspection",
-      },
-      {
-        label: "Packaging & Dispatch",
-        value: "Hydraulic compressed bales, notched ingots & 1 MT pallets",
-      },
+      }
+      // {
+      //   label: "Packaging & Dispatch",
+      //   value: "Hydraulic compressed bales, notched ingots & 1 MT pallets",
+      // },
     ],
     applications: [
       "Continuous Copper Rod (CCR) & Power Cable Mills",
@@ -291,27 +291,35 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         }
       : {}),
     ...Object.fromEntries(
-      cmsProducts.map((g) => [
-        g.slug,
-        {
-          slug: g.slug,
-          name: g.name,
-          isCategory: false,
-          parentCategorySlug: g.mainCategory,
-          parentCategoryName: g.mainCategoryLabel,
-          subCategoryName: g.subCategoryLabel,
-          isriCode: g.isriCode,
-          badge: g.badge,
-          heroImage: g.image,
-          heroSubtitle: g.subCategoryLabel,
-          purity: g.purity,
-          headline: g.headline,
-          fullDescription: g.fullDescription,
-          specifications: g.specifications,
-          applications: g.applications,
-          galleryImages: g.galleryImages,
-        },
-      ])
+      cmsProducts.map((g) => {
+        const fallbackGrade = productGrades.find((fg) => fg.slug === g.slug);
+        const resolvedImage = g.image || fallbackGrade?.image || '/copper-scrap-slider.png';
+        const resolvedGallery =
+          g.galleryImages?.length && g.galleryImages.some(Boolean)
+            ? g.galleryImages
+            : fallbackGrade?.galleryImages || [resolvedImage];
+        return [
+          g.slug,
+          {
+            slug: g.slug,
+            name: g.name,
+            isCategory: false,
+            parentCategorySlug: g.mainCategory,
+            parentCategoryName: g.mainCategoryLabel,
+            subCategoryName: g.subCategoryLabel,
+            isriCode: g.isriCode,
+            badge: g.badge,
+            heroImage: resolvedImage,
+            heroSubtitle: g.subCategoryLabel,
+            purity: g.purity,
+            headline: g.headline,
+            fullDescription: g.fullDescription,
+            specifications: g.specifications,
+            applications: g.applications,
+            galleryImages: resolvedGallery,
+          },
+        ] as [string, ProductPageData];
+      })
     ),
   };
 
@@ -397,6 +405,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <img
                   src={product.heroImage}
                   alt={product.name}
+                  onError={(e) => {
+                    const fallback = productGrades.find((fg) => fg.slug === product.slug)?.image || '/copper-scrap-slider.png';
+                    if (e.currentTarget.src !== window.location.origin + fallback) {
+                      e.currentTarget.src = fallback;
+                    }
+                  }}
                   className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
                 <div className="absolute top-4 left-4 bg-[#072d4b]/90 backdrop-blur-md text-white text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/15 shadow">
@@ -446,7 +460,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
               {/* Compact Quick Specifications Table */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {product.specifications.map((spec, idx) => (
+                {product.specifications
+                  .filter((spec) => !spec.label?.toLowerCase().includes('packaging'))
+                  .map((spec, idx) => (
                   <div
                     key={idx}
                     className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#091724] border border-slate-200/80 dark:border-slate-800"
@@ -488,6 +504,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           <img
             src={product.heroImage}
             alt={product.name}
+            onError={(e) => {
+              const fallback = productGrades.find((fg) => fg.slug === product.slug)?.image || '/copper-scrap-slider.png';
+              if (e.currentTarget.src !== window.location.origin + fallback) {
+                e.currentTarget.src = fallback;
+              }
+            }}
             className="absolute inset-0 w-full h-full object-cover filter brightness-[0.45] contrast-[1.1]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#031526]/95 via-[#07243e]/80 to-transparent"></div>
@@ -610,7 +632,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </h3>
 
               <div className="space-y-4">
-                {product.specifications.map((spec, sIdx) => (
+                {product.specifications
+                  .filter((spec) => !spec.label?.toLowerCase().includes('packaging'))
+                  .map((spec, sIdx) => (
                   <div
                     key={sIdx}
                     className="pb-3 border-b border-white/10 dark:border-slate-800 last:border-0 last:pb-0"

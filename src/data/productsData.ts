@@ -46,8 +46,8 @@ export const productGrades: ProductGradeItem[] = [
     specifications: [
       { label: 'Copper Content (Cu)', value: '99.90% Min (ASTM B115 Equivalent)' },
       { label: 'Wire Gauge', value: '16 B&S and thicker heavy bare cables' },
-      { label: 'Surface Condition', value: 'Bright, uncoated, untinned & unoxidized' },
-      { label: 'Packaging', value: 'Loose coils or high-density strapped bales' },
+      { label: 'Surface Condition', value: 'Bright, uncoated, untinned & unoxidized' }
+      // { label: 'Packaging', value: 'Loose coils or high-density strapped bales' },
     ],
     applications: [
       'Continuous Copper Rod (CCR) Casting',
@@ -77,8 +77,8 @@ export const productGrades: ProductGradeItem[] = [
     specifications: [
       { label: 'Copper Purity (Cu)', value: '99.90% - 99.95% Spectro Verified' },
       { label: 'Ingot Weight', value: '18 kg - 25 kg standard notched bars' },
-      { label: 'Oxygen & Impurities', value: 'Controlled low-oxygen deoxidized melt' },
-      { label: 'Packaging', value: '1 MT strapped export wooden pallets' },
+      { label: 'Oxygen & Impurities', value: 'Controlled low-oxygen deoxidized melt' }
+      // { label: 'Packaging', value: '1 MT strapped export wooden pallets' },
     ],
     applications: [
       'Brass, Bronze & Gunmetal Alloy Production',
@@ -108,8 +108,8 @@ export const productGrades: ProductGradeItem[] = [
     specifications: [
       { label: 'Recoverable Copper', value: '97.0% - 98.5% Net Cu Yield' },
       { label: 'Iron Attachment', value: 'Magnetic drum screened (< 0.5% max)' },
-      { label: 'Form', value: 'Hand-stripped motor coils & stator loops' },
-      { label: 'Packaging', value: 'Hydraulic compressed bales / Jumbo bags' },
+      { label: 'Form', value: 'Hand-stripped motor coils & stator loops'}
+    
     ],
     applications: [
       'Copper Ingot & Anode Secondary Refining',
@@ -139,8 +139,8 @@ export const productGrades: ProductGradeItem[] = [
     specifications: [
       { label: 'Copper Assay', value: '98.0% - 99.0% Verified Cu Recovery' },
       { label: 'Contamination Limit', value: 'Zero brass, bronze, or lead attachments' },
-      { label: 'Moisture & Oil', value: '< 0.5% dry clean lots' },
-      { label: 'Packaging', value: '250 kg - 500 kg pressed bales / 1 MT bags' },
+      { label: 'Moisture & Oil', value: '< 0.5% dry clean lots'}
+     
     ],
     applications: [
       'Secondary Copper Refining Furnaces',
@@ -159,8 +159,8 @@ export const productGrades: ProductGradeItem[] = [
     subCategoryLabel: 'Copper Scrap',
     isriCode: 'ISRI: Birch / Candy Pipe',
     purity: '99.0%+ Cu Tubing',
-    image: '/recycle-slider.png',
-    galleryImages: ['/recycle-slider.png'],
+    image: '/High-Quality-Industrial-Copper-Hard-Scrap.jpg',
+    galleryImages: ['/High-Quality-Industrial-Copper-Hard-Scrap.jpg'],
     badge: 'HVAC & Plumbing Tubes',
     headline: 'Clean Refrigeration & AC Copper Pipe Scrap',
     shortDesc:
@@ -170,8 +170,8 @@ export const productGrades: ProductGradeItem[] = [
     specifications: [
       { label: 'Copper Content (Cu)', value: '99.0% - 99.5% Clean Tubing' },
       { label: 'Residual Attachments', value: 'De-brazed & free of brass nuts/fins' },
-      { label: 'Oil & Residue', value: 'Drained dry, minimal compressor oil trace' },
-      { label: 'Packaging', value: 'Cut lengths / compressed export bundles' },
+      { label: 'Oil & Residue', value: 'Drained dry, minimal compressor oil trace' }
+      // { label: 'Packaging', value: 'Cut lengths / compressed export bundles' },
     ],
     applications: [
       'Seamless Copper Tube Re-extrusion',
@@ -205,8 +205,8 @@ export const productGrades: ProductGradeItem[] = [
     specifications: [
       { label: 'Standard Grades', value: 'ADC-12, LM24, LM6, A356, AlSi9Cu3' },
       { label: 'Ingot Weight', value: '6 kg - 8 kg notched stackable ingots' },
-      { label: 'Chemical Verification', value: 'OES Spectrometer report per heat lot' },
-      { label: 'Packaging', value: '1,000 kg steel-strapped strapped bundles' },
+      { label: 'Chemical Verification', value: 'OES Spectrometer report per heat lot' }
+     
     ],
     applications: [
       'Automotive Engine Blocks & Gearbox Housings',
@@ -237,7 +237,7 @@ export const productGrades: ProductGradeItem[] = [
       { label: 'Alloy Purity', value: '6063 Series (98.5%+ Al Matrix)' },
       { label: 'Iron Tolerance', value: '< 0.35% max low-iron billet grade' },
       { label: 'Foreign Material', value: 'Free of steel screws, glass & rubber seals' },
-      { label: 'Form', value: 'Baled briquettes or sheared 1m lengths' },
+      { label: 'Form', value: 'Baled briquettes or sheared 1m lengths' }
     ],
     applications: [
       '6063 Extrusion Billet Remelting',
@@ -298,8 +298,8 @@ export const productGrades: ProductGradeItem[] = [
     specifications: [
       { label: 'Aluminium Purity', value: '99.5% - 99.7% Minimum Al' },
       { label: 'Impurities (Fe + Si)', value: '< 0.30% combined maximum' },
-      { label: 'ISRI Classification', value: 'Talon (Clean) / Tann (Stripped)' },
-      { label: 'Packaging', value: 'Compact 250 kg - 500 kg hydraulic bales' },
+      { label: 'ISRI Classification', value: 'Talon (Clean) / Tann (Stripped)' }
+      // { label: 'Packaging', value: 'Compact 250 kg - 500 kg hydraulic bales' },
     ],
     applications: [
       'Aluminium Steel Deoxidation Pellets & Stars',
