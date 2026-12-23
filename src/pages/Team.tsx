@@ -23,7 +23,7 @@ const members: Member[] = [
   { id: 6, name: "Vikram Thakur" },
   { id: 7, name: "Irshad Ali" },
   { id: 8, name: "Abhishek Singh" },
-  { id: 9, name: "Sufiyan Mallik" },
+  // { id: 9, name: "Sufiyan Mallik" },
 ];
 
 export const TeamPage: React.FC = () => {

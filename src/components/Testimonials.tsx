@@ -1,64 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Quote, Star, ChevronLeft, ChevronRight, Building2, CheckCircle2 } from 'lucide-react';
+import { Quote, Star, ChevronLeft, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { useCMS } from '../context/CMSContext';
 
-interface TestimonialItem {
-  id: number;
-  name: string;
-  role: string;
-  company: string;
-  materialSupplied: string;
-  rating: number;
-  quote: string;
-}
-
-const testimonialsData: TestimonialItem[] = [
-  {
-    id: 1,
-    name: 'Rajesh Kulkarni',
-    role: 'VP Procurement',
-    company: 'Precision Die-Cast Foundries Pvt. Ltd.',
-    materialSupplied: 'Aluminium Alloy Ingot & Cast Tense Scrap',
-    rating: 5,
-    quote:
-      'Innovix Industries has stabilized our secondary aluminium melt chemistry for over three years. Every lot of ADC-12 Alloy Ingot and Cast Tense arrives with spectro verification and minimal dross loss.',
-  },
-  {
-    id: 2,
-    name: 'Ankit Maheshwari',
-    role: 'Director of Operations',
-    company: 'Vardhman Conductors & Cable Mills',
-    materialSupplied: 'Bright Copper Wire & Refined Copper Ingot',
-    rating: 5,
-    quote:
-      'Purity and dispatch punctuality set Innovix apart. Their bright Millberry copper wire and refined copper ingots run cleanly in our continuous rod lines with zero foreign attachments or moisture delays.',
-  },
-  {
-    id: 3,
-    name: 'Sandeep Deshmukh',
-    role: 'Plant Head — Melting Shop',
-    company: 'Shree Ispat Induction Rolling Mills',
-    materialSupplied: 'HMS 1 Heavy Metals & CRC End-Cutting',
-    rating: 5,
-    quote:
-      'Consistent cutting dimensions and transparent digital weighbridge documentation make sourcing HMS 1 Heavy Metals and CRC bundles from Innovix completely hassle-free across peak rolling schedules.',
-  },
-  {
-    id: 4,
-    name: 'Farhan Siddiqui',
-    role: 'Supply Chain Lead',
-    company: 'Apex Architectural Extrusions',
-    materialSupplied: 'Aluminium 6063 Extrusion & AC Pipe',
-    rating: 5,
-    quote:
-      'Their 6063 extrusion scrap segregation and clean AC copper pipe lots have noticeably improved our billet homogenization yield while helping us hit our annual recycled-content ESG targets.',
-  },
-];
-
 export const Testimonials: React.FC = () => {
-  const { testimonials: cmsTestimonials, site } = useCMS();
-  const activeTestimonials = cmsTestimonials && cmsTestimonials.length > 0 ? cmsTestimonials : testimonialsData;
+  const { testimonials: cmsTestimonials, site, isSectionPublished } = useCMS();
+  const activeTestimonials = cmsTestimonials ?? [];
+  if (!isSectionPublished('testimonials') || activeTestimonials.length === 0) {
+    return null;
+  }
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
@@ -176,28 +126,30 @@ export const Testimonials: React.FC = () => {
                 </div>
 
                 {/* Quote Body */}
-                <div className="relative my-2">
-                  <Quote className="w-10 h-10 text-[var(--theme-primary)]/15 absolute -top-2 -left-1 pointer-events-none" />
-                  <p className="text-gray-700 dark:text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed font-medium relative z-10 pl-4 sm:pl-6">
+                <div className="relative my-3">
+                  <Quote className="w-8 h-8 text-[var(--theme-primary)]/20 mb-2 pointer-events-none" />
+                  <p className="text-gray-700 dark:text-gray-200 text-base sm:text-lg md:text-xl leading-relaxed font-medium">
                     "{currentItem.quote}"
                   </p>
                 </div>
 
                 {/* Author Row */}
                 <div className="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <h4 className="text-base sm:text-lg font-extrabold text-[#072d4b] dark:text-white">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#072d4b] to-[var(--theme-primary)] text-white font-bold text-sm flex items-center justify-center shadow-sm shrink-0">
+                      {currentItem.name
+                        .split(' ')
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((n) => n[0]?.toUpperCase())
+                        .join('')}
+                    </div>
+                    <h4 className="text-base sm:text-lg font-extrabold text-[#072d4b] dark:text-white tracking-tight">
                       {currentItem.name}
                     </h4>
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5 mt-0.5">
-                      <Building2 className="w-4 h-4 text-[var(--theme-primary)] shrink-0" />
-                      <span>
-                        {currentItem.role} · {currentItem.company}
-                      </span>
-                    </p>
                   </div>
 
-                  <span className="text-xs font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase">
+                  <span className="text-xs font-bold tracking-widest text-gray-400 dark:text-gray-500 uppercase bg-slate-100 dark:bg-slate-800/80 px-3 py-1 rounded-full">
                     {String(safeIndex + 1).padStart(2, '0')} / {String(activeTestimonials.length).padStart(2, '0')}
                   </span>
                 </div>
